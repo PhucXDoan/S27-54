@@ -75,17 +75,18 @@ const get_from_process_env = (name : string) : string => {
 }
 
 const configuration = {
-    smtp_host       :        get_from_process_env('SMTP_HOST'      ),
-    smtp_port       : Number(get_from_process_env('SMTP_PORT'      )),
-    smtp_user       :        get_from_process_env('SMTP_USER'      ),
-    smtp_pass       :        get_from_process_env('SMTP_PASS'      ),
-    alert_to        :        get_from_process_env('ALERT_TO'       ),
-    zammad_url      :        get_from_process_env('ZAMMAD_URL'     ),
-    zammad_token    :        get_from_process_env('ZAMMAD_TOKEN'   ),
-    zammad_group    :        get_from_process_env('ZAMMAD_GROUP'   ),
-    zammad_customer :        get_from_process_env('ZAMMAD_CUSTOMER'),
-    threshold       : 100,
-    cooldown_ms     : 5 * 60 * 1000,
+    smtp_host        :        get_from_process_env('SMTP_HOST'       ),
+    smtp_port        : Number(get_from_process_env('SMTP_PORT'       )),
+    smtp_user        :        get_from_process_env('SMTP_USER'       ),
+    smtp_pass        :        get_from_process_env('SMTP_PASS'       ),
+    alert_to         :        get_from_process_env('ALERT_TO'        ),
+    zammad_url       :        get_from_process_env('ZAMMAD_URL'      ),
+    zammad_token     :        get_from_process_env('ZAMMAD_TOKEN'    ),
+    zammad_group     :        get_from_process_env('ZAMMAD_GROUP'    ),
+    zammad_customer  :        get_from_process_env('ZAMMAD_CUSTOMER' ),
+    textbelt_api_key :        get_from_process_env('TEXTBELT_API_KEY'),
+    threshold        : 100,
+    cooldown_ms      : 5 * 60 * 1000,
 };
 
 
@@ -235,7 +236,7 @@ app.post('/device_payload', async (request, result) => {
 // TODO.
 //
 
-switch (Number(1)) {
+switch (Number(2)) {
 
     case 0: {
 
@@ -256,6 +257,22 @@ switch (Number(1)) {
             console.log(ticket);
 
         })();
+
+    } break;
+
+    case 2: {
+
+        fetch('https://textbelt.com/text', {
+            method  : 'post',
+            headers : { 'Content-Type' : 'application/json' },
+            body    : JSON.stringify({
+                phone   : '6289993600',
+                message : 'Hello world!!! S27-54',
+                key     : configuration.textbelt_api_key,
+            }),
+        })
+            .then(response => response.json())
+            .then(data => console.log(data));
 
     } break;
 
