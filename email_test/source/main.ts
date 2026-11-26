@@ -121,26 +121,50 @@ app.post('/device_payload', async (request, result) => {
 
     // Send the alert.
 
-    const email_alert_error = await send_alert_via_email(
-        'S27-54 Alert Test',
-        `Device payload: ${JSON.stringify(device_payload.data, null, 4)}`,
-    ).then(
-        ()    => null,
-        error => error,
-    );
+    switch (Number(1)) {
 
-    if (email_alert_error) {
+        case 0: {
 
-        result
-            .status(500)
-            .json({ status : 'emailing failed' });
-        return;
+            const email_alert_error = await send_alert_via_email(
+                'S27-54 Alert Test',
+                `Device payload: ${JSON.stringify(device_payload.data, null, 4)}`,
+            ).then(
+                ()    => null,
+                error => error,
+            );
+
+            if (email_alert_error) {
+
+                result
+                    .status(500)
+                    .json({ status : 'emailing failed' });
+                return;
+
+            }
+
+        } break;
+
+        case 1: {
+
+            fetch('https://textbelt.com/text', {
+                method  : 'post',
+                headers : { 'Content-Type' : 'application/json' },
+                body    : JSON.stringify({
+                    phone   : '6289993600',
+                    message : `S27-54 Alert: ${JSON.stringify(device_payload.data, null, 4)}`,
+                    key     : configuration.textbelt_api_key,
+                }),
+            })
+                .then(response => response.json())
+                .then(data => console.log(data));
+
+        } break;
 
     }
 
 
 
-    result.json({ status : 'email sent' });
+    result.json({ status : 'alert sent' });
     return;
 
 });
@@ -154,7 +178,7 @@ app.post('/device_payload', async (request, result) => {
 // TODO.
 //
 
-switch (Number(1)) {
+switch (Number(0)) {
 
     case 0: {
 
