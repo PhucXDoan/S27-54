@@ -2,14 +2,34 @@
 <html>
 <head>
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Welcome</title>
+    <title>S27-54 Captive Portal</title>
+    <style>
+        body {
+            font-family : sans-serif;
+            font-size   : 1.5rem;
+            max-width   : 90%;
+            margin      : 2em auto;
+        }
+        input {
+            width      : 100%;
+            padding    : 1rem;
+            margin     : 0.75rem 0;
+            font-size  : 1.5rem;
+            box-sizing : border-box;
+        }
+        button {
+            width     : 100%;
+            padding   : 1rem;
+            font-size : 1.5rem;
+        }
+    </style>
 </head>
-<body style="font-family:sans-serif;max-width:400px;margin:2em auto;">
-    <h2>PETAH</h2>
+<body>
+    <h1>S27-54 Device Configuration Form</h1>
     <form action="/submit" method="POST">
-      <input name="field_input_0" placeholder="WiFi Network Name" style="width:100%;padding:8px;margin:6px 0"><br>
-      <input name="field_input_1" placeholder="WiFi Password" style="width:100%;padding:8px;margin:6px 0"><br>
-      <button type="submit" style="padding:10px 20px">Submit</button>
+      <input name="field_input_0" placeholder="Wi-Fi Network Name"><br>
+      <input name="field_input_1" placeholder="Wi-Fi Password"><br>
+      <button type="submit">Submit</button>
     </form>
 </body>
 </html>
