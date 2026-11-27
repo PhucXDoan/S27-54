@@ -1,8 +1,8 @@
 # FoalWatch UI prototype
 
-A frontend-only monitoring prototype for a newborn foal senior-design project. It demonstrates how equine medical staff could review multiple patients, open an individual live monitor, acknowledge alerts, inspect event history, and view simulated clinical waveforms.
+A Vite monitoring UI prototype and a Node.js server for a newborn foal senior-design project. It demonstrates how equine medical staff could review multiple patients, open an individual live monitor, acknowledge alerts, inspect event history, and view simulated clinical waveforms.
 
-This project does **not** connect to sensors, a hospital network, MQTT, Wi-Fi hardware, a database, or a backend. All measurements, thresholds, alerts, and waveforms are simulated. Demonstration ranges are configurable placeholders and are not clinically validated.
+The UI measurements, thresholds, alerts, and waveforms remain simulated. The Express server also accepts a 64 KiB binary demonstration payload from the ESP32 firmware at `POST /device_payload`; that route validates the byte pattern and does not persist readings. Demonstration ranges are configurable placeholders and are not clinically validated.
 
 ## Run locally
 
@@ -24,6 +24,13 @@ npm test
 npm run build
 ```
 
+## Local server
+
+`npm run dev` starts both the Vite UI and the Express server. Vite serves the UI on its usual development port; the server listens on port 3000.
+
+The backend and ESP32 firmware are under `src/server/`. The firmware folder preserves the Arduino sketch and its included files. Copy `.env.example` to `.env` and fill in the server settings before starting the server. Keep `.env` private.
+
+`npm run typecheck:server` checks the backend TypeScript separately from the browser app. `npm run build` checks both projects and builds the UI.
 ## Routes and interactions
 
 - `/` — prioritized multi-foal patient board.
