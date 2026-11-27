@@ -13,6 +13,8 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { ServerTelemetryPanel } from '../components/monitoring/ServerTelemetryPanel'
+
 import { DEMONSTRATION_RANGES } from '../config/demonstrationRanges'
 import type { Alert, Foal } from '../types/monitoring'
 import { formatPosture, formatRelativeTime } from '../utils/formatters'
@@ -178,6 +180,8 @@ export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
           are not clinically validated.
         </span>
       </div>
+
+      <ServerTelemetryPanel />
 
       <section className="patient-board" aria-labelledby="patient-board-title">
         <div className="section-heading">

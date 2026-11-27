@@ -64,6 +64,17 @@ type Device_Payload = zod.z.infer<typeof Device_Payload_Schema>;
 
 
 
+const Telemetry_Sample_Schema = zod.z.object({
+    device_id : zod.z.string().min(1).max(80),
+    timestamp : zod.z.string().datetime(),
+    sequence  : zod.z.number().int().nonnegative(),
+    value     : zod.z.number().finite(),
+});
+
+type Telemetry_Sample = zod.z.infer<typeof Telemetry_Sample_Schema>;
+
+
+
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -101,6 +112,39 @@ const send_alert_via_email = async (subject : string, body : string) : Promise<v
 
 const app = express();
 app.use(express.json());
+
+
+
+const telemetry_clients = new Set<express.Response>();
+
+app.get('/api/telemetry/stream', (request, result) => {
+
+    result
+        .status(200)
+        .set({
+            'Content-Type'      : 'text/event-stream',
+            'Cache-Control'     : 'no-cache, no-transform',
+            'Connection'        : 'keep-alive',
+            'X-Accel-Buffering' : 'no',
+        });
+
+    result.flushHeaders();
+
+    telemetry_clients.add(result);
+
+    const heartbeat = setInterval(
+        () => result.write(': keep-alive\n\n'),
+        15_000,
+    );
+
+    result.on('close', () => {
+        clearInterval(heartbeat);
+        telemetry_clients.delete(result);
+    });
+
+});
+
+
 
 app.post(
     '/device_payload',
@@ -176,3 +220,24 @@ switch (Number(0)) {
     } break;
 
 }
+
+
+
+let demo_sequence = 0;
+
+setInterval(() => {
+
+    demo_sequence += 1;
+
+    let sample : Telemetry_Sample = {
+        device_id : 'SERVER-DEMO',
+        timestamp : (new Date()).toISOString(),
+        sequence  : demo_sequence,
+        value     : 100 + 35 * Math.sin(Date.now() / 2_500),
+    };
+
+    for (const client of telemetry_clients) {
+        client.write(`data: ${JSON.stringify(sample)}\n\n`);
+    }
+
+}, 250);
