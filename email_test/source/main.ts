@@ -28,6 +28,8 @@ import * as zod   from 'zod';
 
 
 
+const BINARY_PAYLOAD_SIZE = 64 * 1024; // Should match on the firmware side.
+
 const get_from_process_env = (name : string) : string => {
 
     const value = process.env[name];
@@ -100,74 +102,45 @@ const send_alert_via_email = async (subject : string, body : string) : Promise<v
 const app = express();
 app.use(express.json());
 
-app.post('/device_payload', async (request, result) => {
+app.post(
+    '/device_payload',
+    express.raw({
+        type  : 'application/octet-stream',
+        limit : '128kb',
+    }),
+    (request, result) => {
 
-    console.log('Got', request.body);
+        const payload = request.body as Buffer;
 
+        let valid = payload.length === BINARY_PAYLOAD_SIZE;
 
-
-    // Parse the received data.
-
-    const device_payload = Device_Payload_Schema.safeParse(request.body);
-
-    if (!device_payload.success) {
-        result
-            .status(400)
-            .json({ error : 'failed to parse body' });
-        return;
-    }
-
-
-
-    // Send the alert.
-
-    switch (Number(1)) {
-
-        case 0: {
-
-            const email_alert_error = await send_alert_via_email(
-                'S27-54 Alert Test',
-                `Device payload: ${JSON.stringify(device_payload.data, null, 4)}`,
-            ).then(
-                ()    => null,
-                error => error,
-            );
-
-            if (email_alert_error) {
-
-                result
-                    .status(500)
-                    .json({ status : 'emailing failed' });
-                return;
-
+        for (
+            let i = 0;
+            valid && i < payload.length;
+            i += 1
+        ) {
+            if (payload[i] !== (i & 0xFF)) {
+                valid = false;
             }
+        }
 
-        } break;
+        if (!valid) {
+            result.status(400).json({
+                received_bytes : payload.length,
+                pattern_valid  : false,
+            });
+            return;
+        }
 
-        case 1: {
+        result.json({
+            received_bytes : payload.length,
+            pattern_valid  : true,
+        });
 
-            fetch('https://textbelt.com/text', {
-                method  : 'post',
-                headers : { 'Content-Type' : 'application/json' },
-                body    : JSON.stringify({
-                    phone   : '6289993600',
-                    message : `S27-54 Alert: ${JSON.stringify(device_payload.data, null, 4)}`,
-                    key     : configuration.textbelt_api_key,
-                }),
-            })
-                .then(response => response.json())
-                .then(data => console.log(data));
+        console.log(`Binary POST: ${payload.length} bytes : ${payload.toString('hex', 0, 16)}...`);
 
-        } break;
-
-    }
-
-
-
-    result.json({ status : 'alert sent' });
-    return;
-
-});
+    },
+);
 
 
 

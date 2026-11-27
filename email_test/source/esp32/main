@@ -2,20 +2,24 @@
 #include <DNSServer.h>
 #include <ESPAsyncWebServer.h>
 #include <HTTPClient.h>
+#include <iterator>
 
 
 
-static const uint32_t CONNECT_TIMEOUT_MS  = 15'000;
-static const uint32_t TEARDOWN_TIMEOUT_MS = 2'000;
+static const uint32_t CONNECT_TIMEOUT_MS      = 15'000;
+static const uint32_t TEARDOWN_TIMEOUT_MS     = 2'000;
+static const uint32_t BINARY_POST_INTERVAL_MS = 1'000;
+static const size_t   BINARY_PAYLOAD_SIZE     = 64 * 1024; // Must be the same on the server side.
 
-static auto     GLOBAL_dns_server        = DNSServer();
-static auto     GLOBAL_portal            = AsyncWebServer(80);
-static uint32_t GLOBAL_connect_start_ms  = 0;
-static bool     GLOBAL_awaiting_teardown = false;
-static uint32_t GLOBAL_teardown_start_ms = 0;
-static auto     GLOBAL_pending_ssid      = String();
-static auto     GLOBAL_pending_password  = String();
-static auto     GLOBAL_pending_server_ip = IPAddress();
+static auto     GLOBAL_dns_server          = DNSServer();
+static auto     GLOBAL_portal              = AsyncWebServer(80);
+static uint32_t GLOBAL_connect_start_ms    = 0;
+static bool     GLOBAL_awaiting_teardown   = false;
+static uint32_t GLOBAL_teardown_start_ms   = 0;
+static auto     GLOBAL_pending_ssid        = String();
+static auto     GLOBAL_pending_password    = String();
+static auto     GLOBAL_pending_server_ip   = IPAddress();
+static uint32_t GLOBAL_last_binary_post_ms = 0;
 
 enum class ConnectState
 {
@@ -239,68 +243,6 @@ loop(void)
 
             GLOBAL_connect_state = ConnectState::connected;
 
-            {
-
-                // Count down...
-
-                for (int i = 5; i >= 1; i -= 1)
-                {
-                    Serial.printf("%d...\n", i);
-                    delay(1000);
-                }
-
-
-
-                // Send the POST comamnd.
-
-                const char* device_id           = "HORSE_FLOCK_3000";
-                int         a_very_useful_value = 69696969;
-                {
-
-                    char body[128] = {};
-                    snprintf
-                    (
-                        body,
-                        sizeof(body),
-                        "{\"device_id\":\"%s\",\"a_very_useful_value\":%d}",
-                        device_id,
-                        a_very_useful_value
-                    );
-
-                    auto http = HTTPClient();
-                    http.setTimeout(5000);
-                    http.begin("http://" + GLOBAL_pending_server_ip.toString() + ":3000/device_payload");
-                    http.addHeader("Content-Type", "application/json");
-                    {
-
-                        int post_code = http.POST(body);
-
-                        if (post_code >= 1)
-                        {
-                            Serial.printf
-                            (
-                                "POST %s -> %d, reply: %s\n",
-                                body,
-                                post_code,
-                                http.getString().c_str()
-                            );
-                        }
-                        else
-                        {
-                            Serial.printf
-                            (
-                                "POST failed: %s\n",
-                                HTTPClient::errorToString(post_code).c_str()
-                            );
-                        }
-
-                    }
-                    http.end();
-
-                }
-
-            }
-
         }
         else if (millis() - GLOBAL_connect_start_ms > CONNECT_TIMEOUT_MS)
         {
@@ -314,6 +256,47 @@ loop(void)
             GLOBAL_connect_state = ConnectState::failed;
 
         }
+    }
+
+    if (GLOBAL_connect_state == ConnectState::connected && millis() - GLOBAL_last_binary_post_ms >= BINARY_POST_INTERVAL_MS)
+    {
+
+        GLOBAL_last_binary_post_ms = millis();
+
+        auto http = HTTPClient();
+        http.setTimeout(10'000);
+        http.begin("http://" + GLOBAL_pending_server_ip.toString() + ":3000/device_payload");
+        http.addHeader("Content-Type", "application/octet-stream");
+
+        static uint8_t  GLOBAL_binary_payload[BINARY_PAYLOAD_SIZE] = {};
+
+        for (size_t i = 0; i < std::size(GLOBAL_binary_payload); i += 1)
+        {
+            GLOBAL_binary_payload[i] = static_cast<uint8_t>(i); // TODO Random stuff...
+        }
+
+        const int post_code = http.POST(GLOBAL_binary_payload, BINARY_PAYLOAD_SIZE);
+        if (post_code >= 200 && post_code < 300)
+        {
+            Serial.printf
+            (
+                "POST binary %u bytes -> %d, reply: %s\n",
+                static_cast<unsigned>(BINARY_PAYLOAD_SIZE),
+                post_code,
+                http.getString().c_str()
+            );
+        }
+        else
+        {
+            Serial.printf
+            (
+                "Binary POST failed, code %d\n",
+                post_code
+            );
+        }
+
+        http.end();
+
     }
 
 }
