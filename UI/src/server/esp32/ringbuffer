@@ -1,0 +1,146 @@
+template <typename T, u16 N>
+struct RingBuffer
+{
+    static_assert(N && ((N - 1) & N) == 0); // `N` must be a power of two.
+    std::atomic<u16> reader;
+    std::atomic<u16> writer;
+    T                elements[N];
+};
+
+template <typename T, u16 N>
+[[nodiscard]]
+extern T*
+RingBuffer_writer_pointer(struct RingBuffer<T, N>* ring_buffer)
+{
+
+    u16  writer = atomic_load_explicit(&ring_buffer->writer, std::memory_order_acquire);
+    u16  reader = atomic_load_explicit(&ring_buffer->reader, std::memory_order_acquire);
+    bool full   = (u16) (writer - reader) == (u16) N;
+
+    if (full)
+    {
+        return nullptr;
+    }
+    else
+    {
+        return &ring_buffer->elements[writer % N];
+    }
+
+}
+
+template <typename T, u16 N>
+[[nodiscard]]
+extern bool
+RingBuffer_push(struct RingBuffer<T, N>* ring_buffer, T* element)
+{
+
+    u16  writer = atomic_load_explicit(&ring_buffer->writer, std::memory_order_acquire);
+    u16  reader = atomic_load_explicit(&ring_buffer->reader, std::memory_order_acquire);
+    bool full   = (u16) (writer - reader) == (u16) N;
+
+    if (full || !element)
+    {
+        return false; // Can't push.
+    }
+    else
+    {
+
+        memmove
+        (
+            &ring_buffer->elements[writer % N],
+            element,
+            sizeof(T)
+        );
+
+        atomic_store_explicit
+        (
+            &ring_buffer->writer,
+            writer + 1,
+            std::memory_order_release
+        );
+
+        return true; // Sucessfully inserted the new element.
+
+    }
+
+}
+
+template <typename T, u16 N>
+[[nodiscard]]
+extern T*
+RingBuffer_reader_pointer(struct RingBuffer<T, N>* ring_buffer)
+{
+
+    u16  writer = atomic_load_explicit(&ring_buffer->writer, std::memory_order_acquire);
+    u16  reader = atomic_load_explicit(&ring_buffer->reader, std::memory_order_acquire);
+    bool empty  = reader == writer;
+
+    if (empty)
+    {
+        return nullptr;
+    }
+    else
+    {
+        return &ring_buffer->elements[reader % N];
+    }
+
+}
+
+template <typename T, u16 N>
+[[nodiscard]]
+extern bool
+RingBuffer_pop(struct RingBuffer<T, N>* ring_buffer, T* element)
+{
+
+    u16  writer = atomic_load_explicit(&ring_buffer->writer, std::memory_order_acquire);
+    u16  reader = atomic_load_explicit(&ring_buffer->reader, std::memory_order_acquire);
+    bool empty  = reader == writer;
+
+    if (empty)
+    {
+        return false; // Nothing to pop.
+    }
+    else
+    {
+
+        if (element)
+        {
+            memmove
+            (
+                element,
+                &ring_buffer->elements[reader % N],
+                sizeof(T)
+            );
+        }
+
+        atomic_store_explicit
+        (
+            &ring_buffer->reader,
+            reader + 1,
+            std::memory_order_release
+        );
+
+        return true; // Successfully removed an element.
+
+    }
+
+}
+
+template <typename T, u16 N>
+[[nodiscard]]
+extern bool
+RingBuffer_pop(struct RingBuffer<T, N>* ring_buffer, nullptr_t* element)
+{
+    return RingBuffer_pop(ring_buffer, (T*) element);
+}
+
+template <typename T, u16 N>
+[[nodiscard]]
+extern u16
+RingBuffer_amount_queued(struct RingBuffer<T, N>* ring_buffer)
+{
+    u16 writer = atomic_load_explicit(&ring_buffer->writer, std::memory_order_relaxed);
+    u16 reader = atomic_load_explicit(&ring_buffer->reader, std::memory_order_relaxed);
+    u16 amount = writer - reader;
+    return amount;
+}

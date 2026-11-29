@@ -3,26 +3,75 @@
 #include <ESPAsyncWebServer.h>
 #include <HTTPClient.h>
 #include <iterator>
+#include <atomic>
 #if __has_include("env.ignore")
 #include "env.ignore"
 #endif
 
+typedef uint8_t  u8;
+typedef uint16_t u16;
+typedef uint32_t u32;
+typedef uint64_t u64;
+typedef int8_t   i8;
+typedef int16_t  i16;
+typedef int32_t  i32;
+typedef int64_t  i64;
+typedef int8_t   b8;
+typedef int16_t  b16;
+typedef int32_t  b32;
+typedef int64_t  b64;
+typedef float    f32;
+typedef double   f64;
+
+#include "ringbuffer"
 
 
-static const uint32_t CONNECT_TIMEOUT_MS      = 15'000;
-static const uint32_t TEARDOWN_TIMEOUT_MS     = 2'000;
-static const uint32_t BINARY_POST_INTERVAL_MS = 1'000;
-static const size_t   BINARY_PAYLOAD_SIZE     = 64 * 1024; // Must be the same on the server side.
 
-static auto     GLOBAL_dns_server          = DNSServer();
-static auto     GLOBAL_portal              = AsyncWebServer(80);
-static uint32_t GLOBAL_connect_start_ms    = 0;
-static bool     GLOBAL_awaiting_teardown   = false;
-static uint32_t GLOBAL_teardown_start_ms   = 0;
-static auto     GLOBAL_pending_ssid        = String();
-static auto     GLOBAL_pending_password    = String();
-static auto     GLOBAL_pending_server_ip   = IPAddress();
-static uint32_t GLOBAL_last_binary_post_ms = 0;
+////////////////////////////////////////////////////////////////////////////////
+//
+// Definitions that must be the same on the server side.
+//
+
+
+
+static const i32 DEVICE_PAYLOAD_SIZE = 64 * 1024;
+
+struct Device_Payload_Sample
+{
+    f64 timestamp_ms;
+    f64 value;
+};
+
+#pragma pack(push, 1)
+    struct Device_Payload
+    {
+        i32                   sample_count;
+        Device_Payload_Sample sample_buffer[128];
+        u8                    padding[DEVICE_PAYLOAD_SIZE - sizeof(i32) * 1 - sizeof(Device_Payload_Sample) * 128];
+    };
+#pragma pack(pop)
+
+static_assert(sizeof(Device_Payload) == DEVICE_PAYLOAD_SIZE);
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+// Other definitions and declarations.
+//
+
+static const u32 CONNECT_TIMEOUT_MS  = 15'000;
+static const u32 TEARDOWN_TIMEOUT_MS = 2'000;
+
+static auto GLOBAL_dns_server          = DNSServer();
+static auto GLOBAL_portal              = AsyncWebServer(80);
+static u32  GLOBAL_connect_start_ms    = 0;
+static bool GLOBAL_awaiting_teardown   = false;
+static u32  GLOBAL_teardown_start_ms   = 0;
+static auto GLOBAL_pending_ssid        = String();
+static auto GLOBAL_pending_password    = String();
+static auto GLOBAL_pending_server_ip   = IPAddress();
+static u32  GLOBAL_last_binary_post_ms = 0;
 
 enum class Connect_State
 {
@@ -238,6 +287,10 @@ extern void
 loop(void)
 {
 
+
+
+    // Stuff for the captive portal and connecting to the network.
+
     GLOBAL_dns_server.processNextRequest();
 
     if (GLOBAL_awaiting_teardown)
@@ -292,7 +345,36 @@ loop(void)
         }
     }
 
-    if (GLOBAL_connect_state == Connect_State::connected && millis() - GLOBAL_last_binary_post_ms >= BINARY_POST_INTERVAL_MS)
+
+
+    // Periodically send a payload to the server.
+
+    static RingBuffer<Device_Payload_Sample, 128> TMP_example_ring_buffer = {};
+    {
+
+        static int last_push = millis();
+
+        if (millis() - last_push >= 100)
+        {
+
+            last_push = millis();
+
+            Device_Payload_Sample sample =
+                {
+                    .timestamp_ms =     static_cast<f64>(millis()),
+                    .value        = cos(static_cast<f64>(millis()) * 0.5),
+                };
+
+            if (!RingBuffer_push(&TMP_example_ring_buffer, &sample))
+            {
+                // Ring-buffer full; who cares.
+            }
+
+        }
+
+    }
+
+    if (GLOBAL_connect_state == Connect_State::connected && millis() - GLOBAL_last_binary_post_ms >= 1'000)
     {
 
         GLOBAL_last_binary_post_ms = millis();
@@ -302,20 +384,40 @@ loop(void)
         http.begin("http://" + GLOBAL_pending_server_ip.toString() + ":3000/device_payload");
         http.addHeader("Content-Type", "application/octet-stream");
 
-        static uint8_t GLOBAL_binary_payload[BINARY_PAYLOAD_SIZE] = {};
+        static Device_Payload device_payload = {};
 
-        for (size_t i = 0; i < std::size(GLOBAL_binary_payload); i += 1)
+        device_payload =
+            {
+                .sample_count  = 0,
+                .sample_buffer = {},
+                .padding       = {},
+            };
+
+        while (device_payload.sample_count < std::size(device_payload.sample_buffer))
         {
-            GLOBAL_binary_payload[i] = static_cast<uint8_t>(i); // TODO Random stuff...
+            if (RingBuffer_pop(&TMP_example_ring_buffer, &device_payload.sample_buffer[device_payload.sample_count]))
+            {
+                device_payload.sample_count += 1;
+            }
+            else
+            {
+                break;
+            }
         }
 
-        const int post_code = http.POST(GLOBAL_binary_payload, BINARY_PAYLOAD_SIZE);
-        if (post_code >= 200 && post_code < 300)
+        const int post_code =
+            http.POST
+            (
+                reinterpret_cast<u8*>(&device_payload),
+                sizeof(device_payload)
+            );
+
+        if (200 <= post_code && post_code <= 299)
         {
             Serial.printf
             (
                 "POST binary %u bytes -> %d, reply: %s\n",
-                static_cast<unsigned>(BINARY_PAYLOAD_SIZE),
+                static_cast<unsigned>(DEVICE_PAYLOAD_SIZE),
                 post_code,
                 http.getString().c_str()
             );

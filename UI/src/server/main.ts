@@ -13,9 +13,10 @@
 // When it is, an "app password" can be made for the Google account: https://myaccount.google.com/apppasswords
 // It'll look something like `abcd efgh ijkl mnop`. The spaces are okay.
 
-import nodemailer from 'nodemailer';
-import express    from 'express';
-import * as zod   from 'zod';
+import nodemailer         from 'nodemailer';
+import express            from 'express';
+import * as zod           from 'zod';
+import * as binary_parser from 'binary-parser';
 
 
 
@@ -23,12 +24,31 @@ import * as zod   from 'zod';
 
 ////////////////////////////////////////////////////////////////////////////////
 //
-// Top-level definitions.
+// Definitions that must be the same on the firmware side.
 //
 
 
 
-const BINARY_PAYLOAD_SIZE = 64 * 1024; // Should match on the firmware side.
+const DEVICE_PAYLOAD_SIZE = 64 * 1024;
+
+const Device_Payload_Sample =
+    new binary_parser.Parser()
+        .doublele('timestamp_ms')
+        .doublele('value');
+
+const Device_Payload =
+    new binary_parser.Parser()
+        .int32le('sample_count')
+        .array('sample_buffer', { type: Device_Payload_Sample, length: 128 });
+
+
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+// Other definitions and declarations.
+//
 
 
 
@@ -157,34 +177,15 @@ app.post(
     }),
     (request, result) => {
 
-        const payload = request.body as Buffer;
-
-        let valid = payload.length === BINARY_PAYLOAD_SIZE;
-
-        for (
-            let i = 0;
-            valid && i < payload.length;
-            i += 1
-        ) {
-            if (payload[i] !== (i & 0xFF)) {
-                valid = false;
-            }
-        }
-
-        if (!valid) {
-            result.status(400).json({
-                received_bytes : payload.length,
-                pattern_valid  : false,
-            });
-            return;
-        }
+        const request_body_buffer = request.body as Buffer;
+        const device_payload      = Device_Payload.parse(request_body_buffer);
 
         result.json({
-            received_bytes : payload.length,
+            received_bytes : request_body_buffer.length,
             pattern_valid  : true,
         });
 
-        console.log(`Binary POST: ${payload.length} bytes : ${payload.toString('hex', 0, 16)}...`);
+        console.log(`Got: ${JSON.stringify(device_payload)}`);
 
     },
 );
