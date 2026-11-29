@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>S27-54 Captive Portal</title>
+    <style>
+        body {
+            font-family : sans-serif;
+            font-size   : 1.5rem;
+            max-width   : 90%;
+            margin      : 2em auto;
+        }
+        input {
+            width      : 100%;
+            padding    : 1rem;
+            margin     : 0.75rem 0;
+            font-size  : 1.5rem;
+            box-sizing : border-box;
+        }
+        button {
+            width     : 100%;
+            padding   : 1rem;
+            font-size : 1.5rem;
+        }
+        button:disabled {
+            opacity : 0.6;
+        }
+        #status {
+            margin-top : 1rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>S27-54 Device Configuration Form</h1>
+
+    <form id="wifi_form">
+      <input name="wifi_network_name" placeholder="Wi-Fi Network Name" required><br>
+      <input name="wifi_password"     placeholder="Wi-Fi Password"><br>
+      <input name="server_ip"         placeholder="Server IP Address"><br>
+      <button id="submit" type="submit">Submit</button>
+    </form>
+
+    <div id="status"></div>
+
+    <script>
+
+
+
+        const wifi_form       = document.getElementById('wifi_form');
+        const status_div      = document.getElementById('status');
+        const submit_button   = document.getElementById('submit');
+        let   poll_timer      = null;
+        let   countdown_timer = null;
+
+
+
+        const CONNECT_TIMEOUT_MS  = 15_000; // Must match the firmware side.
+        let   last_known_state    = 'connecting';
+        let   connect_deadline_ms = 0;
+
+
+
+        const render_status = () => {
+
+            if (last_known_state === 'connecting') {
+
+                const remaining_seconds = Math.max(0, Math.ceil((connect_deadline_ms - Date.now()) / 1000));
+
+                status_div.textContent = remaining_seconds > 0
+                    ? `Connecting to network... (${remaining_seconds}s)`
+                    : 'Still waiting on the device...';
+
+            }
+
+        };
+
+
+
+        const poll_status = async () => {
+
+            try {
+
+                const response = await fetch('/status');
+                const data     = await response.json();
+
+                last_known_state = data.state;
+
+                if (data.state === 'connected') {
+
+                    clearInterval(poll_timer);
+                    clearInterval(countdown_timer);
+                    status_div.textContent = "Connected! You're all set.";
+
+                } else if (data.state === 'failed') {
+
+                    clearInterval(poll_timer);
+                    clearInterval(countdown_timer);
+                    status_div.textContent = 'Could not connect; check the password and try again.';
+                    submit_button.disabled = false;
+
+                }
+
+            } catch (error) {
+            }
+
+        };
+
+
+
+        wifi_form.addEventListener('submit', async event => {
+
+            event.preventDefault();
+
+            submit_button.disabled = true;
+            status_div.textContent = 'Submitting...';
+
+            try {
+
+                const body     = new URLSearchParams(new FormData(wifi_form));
+                const response = await fetch('/submit', { method: 'POST', body });
+
+                if (!response.ok) {
+                    status_div.textContent = 'Error: ' + (await response.text());
+                    submit_button.disabled = false;
+                    return;
+                }
+
+                last_known_state    = 'connecting';
+                connect_deadline_ms = Date.now() + CONNECT_TIMEOUT_MS;
+
+                render_status();
+
+                poll_timer      = setInterval(poll_status  , 1000);
+                countdown_timer = setInterval(render_status, 250);
+
+            } catch (error) {
+
+                status_div.textContent = 'Request failed. Check your connection to the device and try again.';
+                submit_button.disabled = false;
+
+            }
+
+        });
+
+
+
+    </script>
+
+</body>
+</html>
