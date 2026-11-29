@@ -9,4 +9,5 @@ node_modules/
 *.log
 *.env
 *.bak
+*.ignore
 ~*

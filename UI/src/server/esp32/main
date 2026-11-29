@@ -3,6 +3,9 @@
 #include <ESPAsyncWebServer.h>
 #include <HTTPClient.h>
 #include <iterator>
+#if __has_include("env.ignore")
+#include "env.ignore"
+#endif
 
 
 
@@ -30,6 +33,25 @@ enum class Connect_State
 };
 
 static Connect_State GLOBAL_connect_state = Connect_State::idle;
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+// Miscellaneous.
+//
+
+
+
+extern void
+begin_connecting_to_network(void)
+{
+    WiFi.mode(WIFI_AP_STA);
+    WiFi.disconnect(false, false);
+    GLOBAL_connect_state     = Connect_State::idle;
+    GLOBAL_awaiting_teardown = true;
+    GLOBAL_teardown_start_ms = millis();
+}
 
 
 
@@ -84,13 +106,8 @@ portal_callback_on_form_submission(AsyncWebServerRequest* request)
 
     // Disconnect from the current network (if any) so we can begin connecting to this new one.
 
-    WiFi.mode(WIFI_AP_STA);
-    WiFi.disconnect(false, false);
-    GLOBAL_connect_state     = Connect_State::idle;
-    GLOBAL_awaiting_teardown = true;
-    GLOBAL_teardown_start_ms = millis();
-
     request->send(200, "text/plain", "ok");
+    begin_connecting_to_network();
 
 }
 
@@ -188,6 +205,23 @@ setup(void)
     GLOBAL_portal.onNotFound(portal_callback_to_redirect);
     GLOBAL_portal.begin();
     GLOBAL_dns_server.start(53, "*", ACCESS_POINT_IP);
+
+
+
+    // Quick initializations for development purposes.
+
+    #ifdef INITIAL_GLOBAL_PENDING_SSID
+    {
+        Serial.printf
+        (
+            "Auto-connecting with INITIAL_GLOBAL_PENDING_SSID/INITIAL_GLOBAL_PENDING_PASSWORD/INITIAL_GLOBAL_PENDING_SERVER_IP!\n"
+        );
+        GLOBAL_pending_ssid      = INITIAL_GLOBAL_PENDING_SSID;
+        GLOBAL_pending_password  = INITIAL_GLOBAL_PENDING_PASSWORD;
+        GLOBAL_pending_server_ip = INITIAL_GLOBAL_PENDING_SERVER_IP;
+        begin_connecting_to_network();
+    }
+    #endif
 
 
 
