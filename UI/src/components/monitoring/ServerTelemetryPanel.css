@@ -109,6 +109,12 @@
   stroke-linejoin: round;
   stroke-width: 3;
   vector-effect: non-scaling-stroke;
+  transition: stroke 2s ease-out;
+}
+
+.server-telemetry__wave.is-alerted {
+  stroke: #e05050;
+  transition: stroke 0s;
 }
 
 .server-telemetry__empty {

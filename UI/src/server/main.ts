@@ -65,12 +65,12 @@ const get_from_process_env = (name : string) : string => {
 }
 
 const configuration = {
-    smtp_host        :        get_from_process_env('SMTP_HOST'       ),
-    smtp_port        : Number(get_from_process_env('SMTP_PORT'       )),
-    smtp_user        :        get_from_process_env('SMTP_USER'       ),
-    smtp_pass        :        get_from_process_env('SMTP_PASS'       ),
-    alert_to         :        get_from_process_env('ALERT_TO'        ),
-    textbelt_api_key :        get_from_process_env('TEXTBELT_API_KEY'),
+    smtp_host             :        get_from_process_env('SMTP_HOST'            ),
+    smtp_port             : Number(get_from_process_env('SMTP_PORT'            )),
+    smtp_user             :        get_from_process_env('SMTP_USER'            ),
+    smtp_pass             :        get_from_process_env('SMTP_PASS'            ),
+    textbelt_api_key      :        get_from_process_env('TEXTBELT_API_KEY'     ),
+    textbelt_phone_number :        get_from_process_env('TEXTBELT_PHONE_NUMBER'),
 };
 
 
@@ -106,7 +106,7 @@ const email_transporter = nodemailer.createTransport({
 const send_alert_via_email = async (subject : string, body : string) : Promise<void> => {
     await email_transporter.sendMail({
         from    : configuration.smtp_user,
-        to      : configuration.alert_to,
+        to      : configuration.textbelt_phone_number,
         subject : subject,
         text    : body,
     });
@@ -138,7 +138,10 @@ express_server.use(express.json());
 
 
 
-let demo_sequence = 0;
+const ALERT_THRESHOLD   = 1.5;
+const ALERT_COOLDOWN_MS = 10_000;
+let demo_sequence       = 0;
+let last_alert_ms       = -Infinity;
 
 express_server.post(
     '/device_payload',
@@ -156,7 +159,7 @@ express_server.post(
             pattern_valid  : true,
         });
 
-        console.log(`Got: ${JSON.stringify(device_payload)}`);
+        console.log(`Got: ${device_payload.sample_count}`);
 
         const batch : Device_Telemetry[] = [];
 
@@ -175,8 +178,19 @@ express_server.post(
 
         }
 
+        const triggered = batch.some(sample => sample.value >= ALERT_THRESHOLD) && Date.now() - last_alert_ms >= ALERT_COOLDOWN_MS;
+
+        if (triggered) {
+            console.log(`Triggered`);
+            last_alert_ms = Date.now();
+            send_alert_via_sms(
+                configuration.textbelt_phone_number,
+                `[S27-54] Alert: signal value exceeded ${ALERT_THRESHOLD}.`,
+            );
+        }
+
         for (const client of telemetry_clients) {
-            client.write(`data: ${JSON.stringify(batch)}\n\n`);
+            client.write(`data: ${JSON.stringify({ alert: triggered, batch })}\n\n`);
         }
 
     },
@@ -233,7 +247,7 @@ switch (Number(0)) {
     case 1: {
 
         send_alert_via_sms(
-            '6289993600',
+            configuration.textbelt_phone_number,
             'Hello world!!! S27-54',
         )
             .then(response => response.json())

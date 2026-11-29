@@ -58,6 +58,7 @@ export function ServerTelemetryPanel() {
   const [connected, setConnected] = useState(false)
   const [sample, setSample] = useState<TelemetrySample | null>(null)
   const [samples, setSamples] = useState<TelemetrySample[]>([])
+  const [alerted, setAlerted] = useState(false)
 
   useEffect(() => {
     if (typeof EventSource === 'undefined') return
@@ -66,9 +67,9 @@ export function ServerTelemetryPanel() {
     stream.onerror = () => setConnected(false)
     stream.onmessage = (event) => {
       try {
-        const incoming: unknown = JSON.parse(event.data)
-        if (!Array.isArray(incoming)) return
-        const batch = incoming.filter(isTelemetrySample)
+        const incoming = JSON.parse(event.data) as { alert: boolean, batch: unknown[] }
+        if (!Array.isArray(incoming.batch)) return
+        const batch = incoming.batch.filter(isTelemetrySample)
         if (batch.length === 0) return
         setConnected(true)
         setSample(batch[batch.length - 1])
@@ -77,6 +78,10 @@ export function ServerTelemetryPanel() {
           const cutoff = Date.parse(next[next.length - 1].timestamp) - WINDOW_MS
           return next.filter((s) => Date.parse(s.timestamp) >= cutoff)
         })
+        if (incoming.alert) {
+          setAlerted(true)
+          setTimeout(() => setAlerted(false), 2000)
+        }
       } catch {
         // Ignore malformed events and leave the last valid reading visible.
       }
@@ -141,7 +146,7 @@ export function ServerTelemetryPanel() {
             />
           ))}
           {chartPoints ? (
-            <polyline points={chartPoints} className="server-telemetry__wave" />
+            <polyline points={chartPoints} className={'server-telemetry__wave' + (alerted ? ' is-alerted' : '')} />
           ) : (
             <text x="50%" y="50%" textAnchor="middle" className="server-telemetry__empty">
               Waiting for data…

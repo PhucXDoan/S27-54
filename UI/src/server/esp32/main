@@ -361,10 +361,14 @@ loop(void)
 
             f64 now_ms = static_cast<f64>(millis());
 
+            static int last_spike_ms = 0;
+            bool spiking = (millis() - last_spike_ms) >= 30'000 && (millis() - last_spike_ms) < 31'000;
+            if ((millis() - last_spike_ms) >= 31'000) last_spike_ms = millis();
+
             Device_Payload_Sample sample =
                 {
                     .timestamp_ms = now_ms,
-                    .value        = cos(now_ms * (2.0 * M_PI / 2000.0)),
+                    .value        = cos(now_ms * (2.0 * M_PI / 2000.0)) + (spiking ? 3.0 : 0.0),
                 };
 
             if (!RingBuffer_push(&TMP_example_ring_buffer, &sample))
