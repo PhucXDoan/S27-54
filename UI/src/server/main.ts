@@ -30,6 +30,8 @@ import * as zod   from 'zod';
 
 const BINARY_PAYLOAD_SIZE = 64 * 1024; // Should match on the firmware side.
 
+
+
 const get_from_process_env = (name : string) : string => {
 
     const value = process.env[name];
@@ -49,29 +51,18 @@ const configuration = {
     smtp_pass        :        get_from_process_env('SMTP_PASS'       ),
     alert_to         :        get_from_process_env('ALERT_TO'        ),
     textbelt_api_key :        get_from_process_env('TEXTBELT_API_KEY'),
-    threshold        : 100,
-    cooldown_ms      : 5 * 60 * 1000,
 };
 
 
 
-const Device_Payload_Schema = zod.z.object({
-    device_id           : zod.z.string(),
-    a_very_useful_value : zod.z.number(),
-});
-
-type Device_Payload = zod.z.infer<typeof Device_Payload_Schema>;
-
-
-
-const Telemetry_Sample_Schema = zod.z.object({
+const Device_Telemetry_Schema = zod.z.object({
     device_id : zod.z.string().min(1).max(80),
     timestamp : zod.z.string().datetime(),
     sequence  : zod.z.number().int().nonnegative(),
     value     : zod.z.number().finite(),
 });
 
-type Telemetry_Sample = zod.z.infer<typeof Telemetry_Sample_Schema>;
+type Device_Telemetry = zod.z.infer<typeof Device_Telemetry_Schema>;
 
 
 
@@ -98,6 +89,18 @@ const send_alert_via_email = async (subject : string, body : string) : Promise<v
         to      : configuration.alert_to,
         subject : subject,
         text    : body,
+    });
+}
+
+const send_alert_via_sms = async (phone : string, message : string) : Promise<Response> => {
+    return fetch('https://textbelt.com/text', {
+        method  : 'post',
+        headers : { 'Content-Type' : 'application/json' },
+        body    : JSON.stringify({
+            phone   : phone,
+            message : message,
+            key     : configuration.textbelt_api_key,
+        }),
     });
 }
 
@@ -205,15 +208,10 @@ switch (Number(0)) {
 
     case 1: {
 
-        fetch('https://textbelt.com/text', {
-            method  : 'post',
-            headers : { 'Content-Type' : 'application/json' },
-            body    : JSON.stringify({
-                phone   : '6289993600',
-                message : 'Hello world!!! S27-54',
-                key     : configuration.textbelt_api_key,
-            }),
-        })
+        send_alert_via_sms(
+            '6289993600',
+            'Hello world!!! S27-54',
+        )
             .then(response => response.json())
             .then(data => console.log(data));
 
@@ -229,7 +227,7 @@ setInterval(() => {
 
     demo_sequence += 1;
 
-    let sample : Telemetry_Sample = {
+    let sample : Device_Telemetry = {
         device_id : 'SERVER-DEMO',
         timestamp : (new Date()).toISOString(),
         sequence  : demo_sequence,

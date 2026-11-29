@@ -21,7 +21,7 @@ static auto     GLOBAL_pending_password    = String();
 static auto     GLOBAL_pending_server_ip   = IPAddress();
 static uint32_t GLOBAL_last_binary_post_ms = 0;
 
-enum class ConnectState
+enum class Connect_State
 {
     idle,
     connecting,
@@ -29,7 +29,7 @@ enum class ConnectState
     failed,
 };
 
-static ConnectState GLOBAL_connect_state = ConnectState::idle;
+static Connect_State GLOBAL_connect_state = Connect_State::idle;
 
 
 
@@ -86,7 +86,7 @@ portal_callback_on_form_submission(AsyncWebServerRequest* request)
 
     WiFi.mode(WIFI_AP_STA);
     WiFi.disconnect(false, false);
-    GLOBAL_connect_state     = ConnectState::idle;
+    GLOBAL_connect_state     = Connect_State::idle;
     GLOBAL_awaiting_teardown = true;
     GLOBAL_teardown_start_ms = millis();
 
@@ -105,12 +105,12 @@ portal_callback_on_status(AsyncWebServerRequest* request)
     switch (GLOBAL_connect_state)
     {
 
-        case ConnectState::connected:
+        case Connect_State::connected:
         {
             body = "{\"state\":\"connected\",\"ip\":\"" + WiFi.localIP().toString() + "\"}";
         } break;
 
-        case ConnectState::failed:
+        case Connect_State::failed:
         {
             body = "{\"state\":\"failed\"}";
         } break;
@@ -223,14 +223,14 @@ loop(void)
             WiFi.begin(GLOBAL_pending_ssid.c_str(), GLOBAL_pending_password.c_str());
 
             GLOBAL_awaiting_teardown = false;
-            GLOBAL_connect_state     = ConnectState::connecting;
+            GLOBAL_connect_state     = Connect_State::connecting;
             GLOBAL_connect_start_ms  = millis();
 
         }
 
     }
 
-    if (GLOBAL_connect_state == ConnectState::connecting)
+    if (GLOBAL_connect_state == Connect_State::connecting)
     {
         if (WiFi.status() == WL_CONNECTED)
         {
@@ -241,7 +241,7 @@ loop(void)
                 WiFi.localIP().toString().c_str()
             );
 
-            GLOBAL_connect_state = ConnectState::connected;
+            GLOBAL_connect_state = Connect_State::connected;
 
         }
         else if (millis() - GLOBAL_connect_start_ms > CONNECT_TIMEOUT_MS)
@@ -253,12 +253,12 @@ loop(void)
             );
 
             WiFi.disconnect(false, false);
-            GLOBAL_connect_state = ConnectState::failed;
+            GLOBAL_connect_state = Connect_State::failed;
 
         }
     }
 
-    if (GLOBAL_connect_state == ConnectState::connected && millis() - GLOBAL_last_binary_post_ms >= BINARY_POST_INTERVAL_MS)
+    if (GLOBAL_connect_state == Connect_State::connected && millis() - GLOBAL_last_binary_post_ms >= BINARY_POST_INTERVAL_MS)
     {
 
         GLOBAL_last_binary_post_ms = millis();
@@ -268,7 +268,7 @@ loop(void)
         http.begin("http://" + GLOBAL_pending_server_ip.toString() + ":3000/device_payload");
         http.addHeader("Content-Type", "application/octet-stream");
 
-        static uint8_t  GLOBAL_binary_payload[BINARY_PAYLOAD_SIZE] = {};
+        static uint8_t GLOBAL_binary_payload[BINARY_PAYLOAD_SIZE] = {};
 
         for (size_t i = 0; i < std::size(GLOBAL_binary_payload); i += 1)
         {
