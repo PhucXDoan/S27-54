@@ -133,14 +133,60 @@ const send_alert_via_sms = async (phone : string, message : string) : Promise<Re
 // Stuff for the server.
 //
 
-const app = express();
-app.use(express.json());
+const express_server = express();
+express_server.use(express.json());
+
+
+
+let demo_sequence = 0;
+
+express_server.post(
+    '/device_payload',
+    express.raw({
+        type  : 'application/octet-stream',
+        limit : '128kb',
+    }),
+    (request, result) => {
+
+        const request_body_buffer = request.body as Buffer;
+        const device_payload      = Device_Payload.parse(request_body_buffer);
+
+        result.json({
+            received_bytes : request_body_buffer.length,
+            pattern_valid  : true,
+        });
+
+        console.log(`Got: ${JSON.stringify(device_payload)}`);
+
+        const batch : Device_Telemetry[] = [];
+
+        for (let i = 0; i < device_payload.sample_count; i += 1) {
+
+            const sample = device_payload.sample_buffer[i];
+
+            demo_sequence += 1;
+
+            batch.push({
+                device_id : 'SERVER-DEMO',
+                timestamp : new Date(sample.timestamp_ms).toISOString(),
+                sequence  : demo_sequence,
+                value     : sample.value,
+            });
+
+        }
+
+        for (const client of telemetry_clients) {
+            client.write(`data: ${JSON.stringify(batch)}\n\n`);
+        }
+
+    },
+);
 
 
 
 const telemetry_clients = new Set<express.Response>();
 
-app.get('/api/telemetry/stream', (request, result) => {
+express_server.get('/api/telemetry/stream', (request, result) => {
 
     result
         .status(200)
@@ -169,29 +215,6 @@ app.get('/api/telemetry/stream', (request, result) => {
 
 
 
-app.post(
-    '/device_payload',
-    express.raw({
-        type  : 'application/octet-stream',
-        limit : '128kb',
-    }),
-    (request, result) => {
-
-        const request_body_buffer = request.body as Buffer;
-        const device_payload      = Device_Payload.parse(request_body_buffer);
-
-        result.json({
-            received_bytes : request_body_buffer.length,
-            pattern_valid  : true,
-        });
-
-        console.log(`Got: ${JSON.stringify(device_payload)}`);
-
-    },
-);
-
-
-
 
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -203,7 +226,7 @@ switch (Number(0)) {
 
     case 0: {
 
-        app.listen(3000, () => console.log('Listening on port 3000'));
+        express_server.listen(3000, () => console.log('Listening on port 3000'));
 
     } break;
 
@@ -219,24 +242,3 @@ switch (Number(0)) {
     } break;
 
 }
-
-
-
-let demo_sequence = 0;
-
-setInterval(() => {
-
-    demo_sequence += 1;
-
-    let sample : Device_Telemetry = {
-        device_id : 'SERVER-DEMO',
-        timestamp : (new Date()).toISOString(),
-        sequence  : demo_sequence,
-        value     : 100 + 35 * Math.sin(Date.now() / 2_500),
-    };
-
-    for (const client of telemetry_clients) {
-        client.write(`data: ${JSON.stringify(sample)}\n\n`);
-    }
-
-}, 250);

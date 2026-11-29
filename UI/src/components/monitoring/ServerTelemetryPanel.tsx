@@ -9,7 +9,7 @@ interface TelemetrySample {
   value: number
 }
 
-const MAX_POINTS = 72
+const WINDOW_MS  = 10_000
 const CHART_WIDTH = 600
 const CHART_HEIGHT = 180
 const CHART_PADDING = 14
@@ -28,21 +28,27 @@ function isTelemetrySample(value: unknown): value is TelemetrySample {
   )
 }
 
-function getChartPoints(values: number[]): string {
-  if (values.length < 2) return ''
+function getChartPoints(samples: TelemetrySample[]): string {
+  if (samples.length < 2) return ''
 
+  const t1      = Date.parse(samples[samples.length - 1].timestamp)
+  const t0      = t1 - WINDOW_MS
+  const visible = samples.filter((s) => Date.parse(s.timestamp) >= t0)
+  if (visible.length < 2) return ''
+
+  const values  = visible.map((s) => s.value)
   const minimum = Math.min(...values)
   const maximum = Math.max(...values)
-  const span = Math.max(maximum - minimum, 10)
-  const low = minimum - span * 0.1
-  const high = maximum + span * 0.1
-  const plotWidth = CHART_WIDTH - CHART_PADDING * 2
+  const span    = Math.max(maximum - minimum, 10)
+  const low     = minimum - span * 0.1
+  const high    = maximum + span * 0.1
+  const plotWidth  = CHART_WIDTH  - CHART_PADDING * 2
   const plotHeight = CHART_HEIGHT - CHART_PADDING * 2
 
-  return values
-    .map((value, index) => {
-      const x = CHART_PADDING + (index / (values.length - 1)) * plotWidth
-      const y = CHART_HEIGHT - CHART_PADDING - ((value - low) / (high - low)) * plotHeight
+  return visible
+    .map((s) => {
+      const x = CHART_PADDING + ((Date.parse(s.timestamp) - t0) / WINDOW_MS) * plotWidth
+      const y = CHART_HEIGHT - CHART_PADDING - ((s.value - low) / (high - low)) * plotHeight
       return x.toFixed(1) + ',' + y.toFixed(1)
     })
     .join(' ')
@@ -51,7 +57,7 @@ function getChartPoints(values: number[]): string {
 export function ServerTelemetryPanel() {
   const [connected, setConnected] = useState(false)
   const [sample, setSample] = useState<TelemetrySample | null>(null)
-  const [values, setValues] = useState<number[]>([])
+  const [samples, setSamples] = useState<TelemetrySample[]>([])
 
   useEffect(() => {
     if (typeof EventSource === 'undefined') return
@@ -61,10 +67,16 @@ export function ServerTelemetryPanel() {
     stream.onmessage = (event) => {
       try {
         const incoming: unknown = JSON.parse(event.data)
-        if (!isTelemetrySample(incoming)) return
+        if (!Array.isArray(incoming)) return
+        const batch = incoming.filter(isTelemetrySample)
+        if (batch.length === 0) return
         setConnected(true)
-        setSample(incoming)
-        setValues((previous) => [...previous, incoming.value].slice(-MAX_POINTS))
+        setSample(batch[batch.length - 1])
+        setSamples((previous) => {
+          const next = [...previous, ...batch]
+          const cutoff = Date.parse(next[next.length - 1].timestamp) - WINDOW_MS
+          return next.filter((s) => Date.parse(s.timestamp) >= cutoff)
+        })
       } catch {
         // Ignore malformed events and leave the last valid reading visible.
       }
@@ -73,7 +85,7 @@ export function ServerTelemetryPanel() {
     return () => stream.close()
   }, [])
 
-  const chartPoints = getChartPoints(values)
+  const chartPoints = getChartPoints(samples)
 
   return (
     <section className="server-telemetry panel" aria-labelledby="server-telemetry-title">
