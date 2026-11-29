@@ -6,31 +6,31 @@ import {
   UserRoundCheck,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
-import type { ActivityEvent } from '../../types/monitoring'
+import type { Activity } from '../../types/monitoring'
 import { formatExactTime, formatRelativeTime } from '../../utils/formatters'
 import styles from './RecentActivity.module.css'
 
 export interface RecentActivityProps {
-  events: ActivityEvent[]
+  events: Activity[]
   onViewFullHistory: () => void
   maxItems?: number
 }
 
-const categoryIcons: Record<ActivityEvent['category'], ComponentType<{ 'aria-hidden'?: boolean }>> = {
+const categoryIcons: Record<Activity['category'], ComponentType<{ 'aria-hidden'?: boolean }>> = {
   movement: Move,
   clinical: ClinicalActivityIcon,
   equipment: Radio,
   staff: UserRoundCheck,
 }
 
-const categoryLabels: Record<ActivityEvent['category'], string> = {
+const categoryLabels: Record<Activity['category'], string> = {
   movement: 'Movement',
   clinical: 'Clinical alert',
   equipment: 'Equipment & connection',
   staff: 'Staff action',
 }
 
-function eventTitle(event: ActivityEvent) {
+function eventTitle(event: Activity) {
   return event.type
     .replaceAll('-', ' ')
     .replace(/\b\w/g, (letter) => letter.toUpperCase())

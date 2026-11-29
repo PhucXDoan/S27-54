@@ -1,13 +1,13 @@
 import { CheckCircle2, CircleDot, Filter } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import type { ActivityEvent } from '../../types/monitoring'
+import type { Activity } from '../../types/monitoring'
 import { formatExactDateTime, formatExactTime } from '../../utils/formatters'
 import styles from './HistoryTable.module.css'
 
-type HistoryFilter = 'all' | ActivityEvent['category']
+type HistoryFilter = 'all' | Activity['category']
 
 export interface HistoryTableProps {
-  events: ActivityEvent[]
+  events: Activity[]
   initialFilter?: HistoryFilter
   title?: string
   description?: string
@@ -21,14 +21,14 @@ const filters: Array<{ id: HistoryFilter; label: string }> = [
   { id: 'staff', label: 'Staff actions' },
 ]
 
-const categoryLabels: Record<ActivityEvent['category'], string> = {
+const categoryLabels: Record<Activity['category'], string> = {
   movement: 'Movement',
   clinical: 'Clinical alert',
   equipment: 'Equipment & connection',
   staff: 'Staff action',
 }
 
-const statusLabels: Record<ActivityEvent['status'], string> = {
+const statusLabels: Record<Activity['status'], string> = {
   active: 'Active',
   resolved: 'Resolved',
   recorded: 'Recorded',
@@ -39,7 +39,7 @@ function eventTitle(type: string) {
   return type.replaceAll('-', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase())
 }
 
-function Acknowledgement({ event }: { event: ActivityEvent }) {
+function Acknowledgement({ event }: { event: Activity }) {
   if (!event.acknowledgedBy) {
     if (event.category === 'clinical' && event.status === 'active') {
       return <span className={styles.awaiting}>Awaiting acknowledgement</span>

@@ -845,29 +845,6 @@ export class MockFoalService {
     return true
   }
 
-  acknowledgeAlertById = (alertId: string, acknowledgedBy = 'Clinical staff'): boolean => {
-    const foal = this.snapshot.foals.find((item) => item.alerts.some((alert) => alert.id === alertId))
-    return foal ? this.acknowledgeAlert(foal.id, alertId, acknowledgedBy) : false
-  }
-
-  addStaffActivity = (foalId: string, description: string, staffName = 'Clinical staff'): boolean => {
-    const index = this.snapshot.foals.findIndex((foal) => foal.id === foalId)
-    const current = this.snapshot.foals[index]
-    if (index < 0 || !current || !description.trim()) return false
-    const timestamp = this.now().toISOString()
-    const item = makeActivity(
-      current,
-      timestamp,
-      'staff-note',
-      'staff',
-      `${description.trim()} — ${staffName}`,
-    )
-    const foals = [...this.snapshot.foals]
-    foals[index] = prependActivity(current, item)
-    this.commit({ ...this.snapshot, foals, updatedAt: timestamp })
-    return true
-  }
-
   reset = (): void => {
     const now = this.now()
     this.commit({
@@ -894,9 +871,3 @@ export const selectFoalById = (
   snapshot: MonitoringSnapshot,
   foalId: string | undefined,
 ): Foal | undefined => snapshot.foals.find((foal) => foal.id === foalId)
-
-export const selectActiveAlerts = (foal: Foal): Alert[] =>
-  foal.alerts.filter((alert) => alert.status === 'active')
-
-export const selectVitalStatus = (foal: Foal, kind: VitalKind): RangeStatus =>
-  foal.measurement[kind].status

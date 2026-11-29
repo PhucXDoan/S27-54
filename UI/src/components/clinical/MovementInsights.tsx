@@ -1,12 +1,12 @@
 import { ArrowDownToLine, ArrowUpFromLine, Footprints, TimerReset } from 'lucide-react'
 import { useMemo } from 'react'
-import type { ActivityEvent, Posture } from '../../types/monitoring'
+import type { Activity, Posture } from '../../types/monitoring'
 import { formatExactTime, formatPosture, formatRelativeTime } from '../../utils/formatters'
 import styles from './MovementInsights.module.css'
 
 export interface MovementInsightsProps {
   currentPosture: Posture
-  events: ActivityEvent[]
+  events: Activity[]
   risesPastHour: number
   lastPostureChangeAt: string
   windowHours?: number
@@ -30,7 +30,7 @@ function normalizedPosture(posture: Posture): DistributionPosture {
   return 'uncertain'
 }
 
-function inferPosture(event: ActivityEvent): DistributionPosture | null {
+function inferPosture(event: Activity): DistributionPosture | null {
   const description = event.description.toLowerCase()
   if (event.type === 'stood-up' || description.includes('standing')) return 'standing'
   if (description.includes('laterally') || description.includes('lateral')) return 'lying-laterally'
@@ -39,14 +39,14 @@ function inferPosture(event: ActivityEvent): DistributionPosture | null {
   return null
 }
 
-function precedingPosture(event: ActivityEvent): DistributionPosture {
+function precedingPosture(event: Activity): DistributionPosture {
   if (event.type === 'stood-up') return 'lying-sternally'
   if (event.type === 'lay-down') return 'standing'
   return 'uncertain'
 }
 
 function calculateDistribution(
-  events: ActivityEvent[],
+  events: Activity[],
   currentPosture: Posture,
   now: number,
   windowHours: number,
@@ -56,7 +56,7 @@ function calculateDistribution(
     .filter((event) => event.category === 'movement')
     .map((event) => ({ event, at: Date.parse(event.timestamp), posture: inferPosture(event) }))
     .filter(
-      (transition): transition is { event: ActivityEvent; at: number; posture: DistributionPosture } =>
+      (transition): transition is { event: Activity; at: number; posture: DistributionPosture } =>
         transition.posture !== null && Number.isFinite(transition.at) && transition.at >= start && transition.at <= now,
     )
     .sort((a, b) => a.at - b.at)
@@ -96,7 +96,7 @@ function formatDuration(minutes: number) {
   return remainder > 0 ? `${hours} hr ${remainder} min` : `${hours} hr`
 }
 
-function transitionTitle(event: ActivityEvent) {
+function transitionTitle(event: Activity) {
   if (event.type === 'stood-up') return 'Stood up'
   if (event.type === 'lay-down') return 'Lay down'
   return 'Posture changed'

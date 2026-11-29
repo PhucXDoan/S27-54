@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 
-import { HistoryTable } from '../components/activity'
-import { ConnectionBar } from '../components/monitoring'
+import { HistoryTable } from '../components/activity/HistoryTable'
+import { ConnectionBar } from '../components/monitoring/ConnectionBar'
 import type { Foal } from '../types/monitoring'
 import { formatExactTime, formatRelativeTime } from '../utils/formatters'
 

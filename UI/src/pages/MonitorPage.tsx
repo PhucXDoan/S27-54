@@ -9,16 +9,14 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
-import { RecentActivity } from '../components/activity'
+import { RecentActivity } from '../components/activity/RecentActivity'
 import { MonitoringRangeCard } from '../components/configuration/MonitoringRangeCard'
-import {
-  AlertList,
-  ConnectionBar,
-  MovementCard,
-  PatientIdentity,
-  StatusBadge,
-  VitalSignCard,
-} from '../components/monitoring'
+import { AlertList } from '../components/monitoring/AlertList'
+import { ConnectionBar } from '../components/monitoring/ConnectionBar'
+import { MovementCard } from '../components/monitoring/MovementCard'
+import { PatientIdentity } from '../components/monitoring/PatientIdentity'
+import { StatusBadge } from '../components/monitoring/StatusBadge'
+import { VitalSignCard } from '../components/monitoring/VitalSignCard'
 import type { Foal, MonitoringSettings } from '../types/monitoring'
 import {
   formatAge,

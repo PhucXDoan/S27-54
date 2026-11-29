@@ -14,7 +14,6 @@ export type ScenarioId =
   | 'acknowledged'
 
 export type ConnectionStatus = 'connected' | 'reconnecting' | 'offline'
-export type ConnectionState = ConnectionStatus
 
 export type SignalQuality = 'good' | 'fair' | 'poor' | 'unavailable'
 export type SensorStatus = 'connected' | 'degraded' | 'disconnected' | 'unavailable'
@@ -27,10 +26,8 @@ export type Posture =
   | 'changing'
   | 'uncertain'
   | 'unavailable'
-export type MovementState = Posture
 
 export type RangeStatus = 'within' | 'buffer' | 'above' | 'below' | 'unavailable'
-export type VitalStatus = RangeStatus
 export type TrendDirection = 'up' | 'down' | 'stable'
 export type VitalUnit = 'bpm' | 'breaths/min'
 export type VitalKind = 'heartRate' | 'respirationRate'
@@ -57,9 +54,6 @@ export interface VitalReading {
   lastValidAt: ISODateString | null
   isStale: boolean
 }
-
-/** Friendly alias for components that call a reading a vital sign. */
-export type VitalSign = VitalReading
 
 export interface MovementMeasurement {
   posture: Posture
@@ -107,8 +101,6 @@ export interface Alert {
   acknowledgedBy: string | null
 }
 
-export type MonitoringAlert = Alert
-
 export type ActivityType =
   | 'stood-up'
   | 'lay-down'
@@ -149,8 +141,6 @@ export interface Activity {
     newSettings: MonitoringSettings
   }
 }
-
-export type ActivityEvent = Activity
 
 export interface VitalPoint {
   timestamp: ISODateString

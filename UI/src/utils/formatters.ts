@@ -1,7 +1,5 @@
 import type {
-  ConnectionStatus,
   Posture,
-  RangeStatus,
   SignalQuality,
   VitalUnit,
 } from '../types/monitoring'
@@ -59,12 +57,6 @@ export const formatRelativeTime = (value: DateInput, now: DateInput = Date.now()
   return new Intl.RelativeTimeFormat('en', { numeric: 'always' }).format(amount, selected.unit)
 }
 
-export const formatActivityTime = (
-  value: DateInput,
-  now: DateInput = Date.now(),
-  locale = 'en-US',
-): string => `${formatExactTime(value, locale)} — ${formatRelativeTime(value, now)}`
-
 export const formatVitalValue = (
   value: number | null,
   unit: VitalUnit,
@@ -81,17 +73,6 @@ export const formatVitalDelta = (delta: number | null, unit: VitalUnit): string 
   if (delta === null || Math.abs(delta) <= 1) return 'No significant change'
   const rounded = Math.round(delta)
   return `${rounded > 0 ? '+' : '−'}${Math.abs(rounded)} ${unit}`
-}
-
-export const formatRangeStatus = (status: RangeStatus): string => {
-  const labels: Record<RangeStatus, string> = {
-    within: 'Within configured range',
-    buffer: 'Outside range, within alert buffer',
-    above: 'Beyond alert limit',
-    below: 'Beyond alert limit',
-    unavailable: 'Signal unavailable',
-  }
-  return labels[status]
 }
 
 export const formatPosture = (posture: Posture): string => {
@@ -115,18 +96,6 @@ export const formatSignalQuality = (quality: SignalQuality): string => {
   }
   return labels[quality]
 }
-
-export const formatConnectionStatus = (status: ConnectionStatus): string => {
-  const labels: Record<ConnectionStatus, string> = {
-    connected: 'Connected',
-    reconnecting: 'Reconnecting',
-    offline: 'Device offline',
-  }
-  return labels[status]
-}
-
-export const formatBattery = (percentage: number): string =>
-  `${Math.max(0, Math.min(100, Math.round(percentage)))}%`
 
 export const formatAge = (dateOfBirth: DateInput, now: DateInput = Date.now()): string => {
   const birth = toDate(dateOfBirth)

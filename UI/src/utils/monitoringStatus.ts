@@ -3,7 +3,6 @@ import type {
   Alert,
   Foal,
   RangeStatus,
-  ScenarioId,
   TrendDirection,
   VitalKind,
   VitalReading,
@@ -76,7 +75,4 @@ export const sortFoalsByPriority = (foals: readonly Foal[]): Foal[] =>
       return priorityDifference || left.index - right.index
     })
     .map(({ foal }) => foal)
-
-export const isUnavailableScenario = (scenario: ScenarioId): boolean =>
-  scenario === 'electrodeDisconnected' || scenario === 'respUnavailable' || scenario === 'offline'
 

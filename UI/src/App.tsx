@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { ClinicalDetails } from './components/clinical'
+import { ClinicalDetails } from './components/clinical/ClinicalDetails'
 import { DevScenarioPanel } from './components/demo/DevScenarioPanel'
 import { AppHeader } from './components/layout/AppHeader'
 import {

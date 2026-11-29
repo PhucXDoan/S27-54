@@ -54,6 +54,7 @@ export function ServerTelemetryPanel() {
   const [values, setValues] = useState<number[]>([])
 
   useEffect(() => {
+    if (typeof EventSource === 'undefined') return
     const stream = new EventSource('/api/telemetry/stream')
     stream.onopen = () => setConnected(true)
     stream.onerror = () => setConnected(false)
