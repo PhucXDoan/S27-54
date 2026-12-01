@@ -2,9 +2,8 @@ import { Clock3, Footprints, Radio, RefreshCw } from 'lucide-react'
 
 import type { MovementMeasurement } from '../../types/monitoring'
 import { StatusBadge } from './StatusBadge'
+import { formatExactTime, formatPosture } from '../../utils/formatters'
 import {
-  formatClockTime,
-  postureLabels,
   sensorStatusLabels,
   sensorStatusTones,
 } from './presentation'
@@ -53,7 +52,7 @@ export function MovementCard({
         <Footprints aria-hidden="true" />
         <div>
           <span>Current state</span>
-          <strong>{postureLabels[movement.posture]}</strong>
+          <strong>{formatPosture(movement.posture)}</strong>
         </div>
       </div>
 
@@ -79,7 +78,7 @@ export function MovementCard({
           <dd>
             <time dateTime={movement.lastPostureChangeAt}>
               {lastPostureChangeLabel ??
-                formatClockTime(movement.lastPostureChangeAt)}
+                formatExactTime(movement.lastPostureChangeAt)}
             </time>
           </dd>
         </div>
@@ -92,7 +91,7 @@ export function MovementCard({
             {movement.lastStandAt ? (
               <time dateTime={movement.lastStandAt}>
                 {lastStandingLabel ??
-                  `Stood up at ${formatClockTime(movement.lastStandAt)}`}
+                  `Stood up at ${formatExactTime(movement.lastStandAt)}`}
               </time>
             ) : (
               'No recent standing event'

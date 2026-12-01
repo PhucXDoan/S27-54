@@ -9,11 +9,11 @@ import {
 } from 'lucide-react'
 
 import type { Alert } from '../../types/monitoring'
+import { formatExactTime } from '../../utils/formatters'
 import { StatusBadge } from './StatusBadge'
 import {
   alertCategoryLabels,
   alertSeverityTones,
-  formatClockTime,
 } from './presentation'
 
 import './AlertBanner.css'
@@ -80,7 +80,7 @@ export function AlertBanner({
           <Clock3 aria-hidden="true" />
           <span>Started</span>
           <time dateTime={alert.startedAt}>
-            {startTimeLabel ?? formatClockTime(alert.startedAt)}
+            {startTimeLabel ?? formatExactTime(alert.startedAt)}
           </time>
         </div>
 
@@ -89,7 +89,7 @@ export function AlertBanner({
             {acknowledgementLabel ??
               `Seen${alert.acknowledgedBy ? ` by ${alert.acknowledgedBy}` : ''}${
                 alert.acknowledgedAt
-                  ? ` at ${formatClockTime(alert.acknowledgedAt)}`
+                  ? ` at ${formatExactTime(alert.acknowledgedAt)}`
                   : ''
               }. Condition remains ${isActive ? 'active' : 'resolved'}.`}
           </p>

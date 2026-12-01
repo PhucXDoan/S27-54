@@ -10,7 +10,11 @@ const toDate = (value: DateInput): Date => (value instanceof Date ? value : new 
 
 const isValidDate = (value: Date): boolean => !Number.isNaN(value.getTime())
 
-export const formatExactTime = (value: DateInput, locale = 'en-US'): string => {
+export const formatExactTime = (
+  value: DateInput | null | undefined,
+  locale = 'en-US',
+): string => {
+  if (value === null || value === undefined) return 'Time unavailable'
   const date = toDate(value)
   if (!isValidDate(date)) return 'Time unavailable'
   return new Intl.DateTimeFormat(locale, {
@@ -62,12 +66,6 @@ export const formatVitalValue = (
   unit: VitalUnit,
   unavailableLabel = 'Unavailable',
 ): string => (value === null || !Number.isFinite(value) ? unavailableLabel : `${Math.round(value)} ${unit}`)
-
-export const formatHeartRate = (value: number | null): string =>
-  formatVitalValue(value, 'bpm', 'Heart rate unavailable')
-
-export const formatRespirationRate = (value: number | null): string =>
-  formatVitalValue(value, 'breaths/min', 'Respiration unavailable')
 
 export const formatVitalDelta = (delta: number | null, unit: VitalUnit): string => {
   if (delta === null || Math.abs(delta) <= 1) return 'No significant change'

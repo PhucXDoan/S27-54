@@ -1,15 +1,14 @@
 import { Activity, Clock3, Radio } from 'lucide-react'
 
 import type { VitalReading } from '../../types/monitoring'
+import { formatExactTime, formatSignalQuality } from '../../utils/formatters'
 import { StatusBadge } from './StatusBadge'
 import { TrendArrow } from './TrendArrow'
 import {
   createTrendAccessibleLabel,
-  formatClockTime,
-  getReadingRangeStatus,
+  getDisplayedStatus,
   rangeStatusLabels,
   rangeStatusTones,
-  signalQualityLabels,
   signalQualityTones,
 } from './presentation'
 
@@ -40,7 +39,7 @@ export function VitalSignCard({
   trendAccessibleLabel,
   className = '',
 }: VitalSignCardProps) {
-  const status = getReadingRangeStatus(reading)
+  const status = getDisplayedStatus(reading)
   const hasNumericValue = reading.value !== null && Number.isFinite(reading.value)
   // A finite retained value remains visible, but never receives a live range status.
   const isUnavailable = !hasNumericValue || (!reading.isStale && status === 'unavailable')
@@ -50,8 +49,7 @@ export function VitalSignCard({
       ? 'Poor signal'
       : rangeStatusLabels[status]
   const headingId = `vital-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`
-  const lastReadingText =
-    latestReadingLabel ?? formatClockTime(reading.lastValidAt)
+  const lastReadingText = latestReadingLabel ?? formatExactTime(reading.lastValidAt)
   const accessibleTrend =
     (status !== 'unavailable' ? trendAccessibleLabel : undefined) ??
     createTrendAccessibleLabel(
@@ -113,7 +111,7 @@ export function VitalSignCard({
           </dt>
           <dd>
             <StatusBadge tone={signalQualityTones[reading.signalQuality]}>
-              {signalQualityLabels[reading.signalQuality]}
+              {formatSignalQuality(reading.signalQuality)}
             </StatusBadge>
           </dd>
         </div>

@@ -1,5 +1,6 @@
 import { DEMONSTRATION_RANGES } from '../config/demonstrationRanges'
 import { createDefaultMonitoringSettings } from '../config/monitoringSettings'
+import { getRangeStatus, getTrendDirection } from '../utils/monitoringStatus'
 import type {
   Activity,
   Alert,
@@ -49,7 +50,6 @@ const vital = (
     }
   }
 
-  const delta = previousValue === null ? 0 : value - previousValue
   const range = unit === 'bpm' ? DEMONSTRATION_RANGES.heartRate : DEMONSTRATION_RANGES.respirationRate
   const stableDelta =
     unit === 'bpm'
@@ -59,10 +59,10 @@ const vital = (
   return {
     value,
     previousValue,
-    delta,
+    delta: previousValue === null ? 0 : value - previousValue,
     unit,
-    trend: Math.abs(delta) <= stableDelta ? 'stable' : delta > 0 ? 'up' : 'down',
-    status: value > range.max ? 'above' : value < range.min ? 'below' : 'within',
+    trend: getTrendDirection(value, previousValue, stableDelta),
+    status: getRangeStatus(value, range),
     signalQuality,
     lastValidAt,
     isStale,
@@ -389,5 +389,3 @@ export const createInitialFoals = (now = new Date()): Foal[] => {
     },
   ]
 }
-
-export const INITIAL_FOALS = createInitialFoals()

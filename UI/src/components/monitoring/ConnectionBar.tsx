@@ -10,11 +10,11 @@ import {
 
 import type { ConnectionStatus } from '../../types/monitoring'
 import { DEMONSTRATION_RANGES } from '../../config/demonstrationRanges'
+import { formatExactTime } from '../../utils/formatters'
 import { StatusBadge } from './StatusBadge'
 import {
   connectionStatusLabels,
   connectionStatusTones,
-  formatClockTime,
 } from './presentation'
 
 import './ConnectionBar.css'
@@ -87,7 +87,7 @@ export function ConnectionBar({
           <strong>
             {lastValidUpdate ? (
               <time dateTime={lastValidUpdate}>
-                {lastUpdateLabel ?? formatClockTime(lastValidUpdate)}
+                {lastUpdateLabel ?? formatExactTime(lastValidUpdate)}
               </time>
             ) : (
               'Unavailable'

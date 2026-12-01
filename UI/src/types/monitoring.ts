@@ -78,7 +78,6 @@ export type AlertKind =
   | 'low-respiration-rate'
   | 'ecg-signal-unavailable'
   | 'respiration-signal-unavailable'
-  | 'movement-sensor-unavailable'
   | 'device-offline'
   | 'low-battery'
 

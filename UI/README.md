@@ -10,7 +10,7 @@ Requirements: Node.js 20 or newer.
 
 ```bash
 npm install
-npm run dev
+npm start
 ```
 
 Open the URL printed by Vite (normally `http://localhost:5173`).
@@ -20,17 +20,15 @@ Other checks:
 ```bash
 npm run typecheck
 npm run lint
-npm test
-npm run build
 ```
 
 ## Local server
 
-`npm run dev` starts both the Vite UI and the Express server. Vite serves the UI on its usual development port; the server listens on port 3000.
+`npm start` runs both the Vite UI and the Express server. Vite serves the UI on its usual development port; the server listens on port 3000.
 
 The backend and ESP32 firmware are under `src/server/`. The firmware folder preserves the Arduino sketch and its included files. Copy `.env.example` to `.env` and fill in the server settings before starting the server. Keep `.env` private.
 
-`npm run typecheck:server` checks the backend TypeScript separately from the browser app. `npm run build` checks both projects and builds the UI.
+`npm run typecheck` checks the TypeScript for both the browser app and the server.
 ## Routes and interactions
 
 - `/` — prioritized multi-foal patient board.
@@ -42,7 +40,7 @@ The backend and ESP32 firmware are under `src/server/`. The firmware folder pres
 
 ## Demo scenarios
 
-When running `npm run dev`, open the **Demo scenarios** control in the lower-right corner. Select a patient, then choose:
+When running `npm start`, open the **Demo scenarios** control in the lower-right corner. Select a patient, then choose:
 
 - Normal monitoring
 - High or low heart rate

@@ -16,6 +16,13 @@ import { ConnectionBar } from '../components/monitoring/ConnectionBar'
 import { MovementCard } from '../components/monitoring/MovementCard'
 import { PatientIdentity } from '../components/monitoring/PatientIdentity'
 import { StatusBadge } from '../components/monitoring/StatusBadge'
+import {
+  electrodeStatusLabels,
+  electrodeStatusTones,
+  sensorStatusLabels,
+  sensorStatusTones,
+  signalQualityTones,
+} from '../components/monitoring/presentation'
 import { VitalSignCard } from '../components/monitoring/VitalSignCard'
 import type { Foal, MonitoringSettings } from '../types/monitoring'
 import {
@@ -34,12 +41,6 @@ interface MonitorPageProps {
   onSaveMonitoringSettingsDraft: (settings: MonitoringSettings) => boolean
   settingsPersistenceAvailable: boolean
   now?: Date
-}
-
-function statusTone(status: string) {
-  if (status === 'connected' || status === 'good') return 'positive' as const
-  if (status === 'degraded' || status === 'fair' || status === 'poor') return 'warning' as const
-  return 'critical' as const
 }
 
 export function MonitorPage({
@@ -113,7 +114,7 @@ export function MonitorPage({
               label="Heart rate"
               reading={foal.measurement.heartRate}
               signalLabel="ECG signal"
-              latestReadingLabel={formatExactTime(foal.measurement.heartRate.lastValidAt ?? '')}
+              latestReadingLabel={formatExactTime(foal.measurement.heartRate.lastValidAt)}
               unavailableMessage="Heart rate unavailable"
               unavailableHint="Check ECG electrode contact."
               staleMessage="Previous heart rate — stale"
@@ -122,7 +123,7 @@ export function MonitorPage({
               label="Respiration rate"
               reading={foal.measurement.respirationRate}
               signalLabel="Respiration signal"
-              latestReadingLabel={formatExactTime(foal.measurement.respirationRate.lastValidAt ?? '')}
+              latestReadingLabel={formatExactTime(foal.measurement.respirationRate.lastValidAt)}
               unavailableMessage="Respiration unavailable"
               unavailableHint="Check the respiration sensor connection."
               staleMessage="Previous respiration rate — stale"
@@ -182,10 +183,8 @@ export function MonitorPage({
                   <HeartPulse aria-hidden="true" /> ECG electrode
                 </dt>
                 <dd>
-                  <StatusBadge tone={statusTone(foal.electrodeStatus)}>
-                    {foal.electrodeStatus === 'poor-contact'
-                      ? 'Poor contact'
-                      : foal.electrodeStatus.charAt(0).toUpperCase() + foal.electrodeStatus.slice(1)}
+                  <StatusBadge tone={electrodeStatusTones[foal.electrodeStatus]}>
+                    {electrodeStatusLabels[foal.electrodeStatus]}
                   </StatusBadge>
                 </dd>
               </div>
@@ -194,7 +193,7 @@ export function MonitorPage({
                   <Activity aria-hidden="true" /> ECG quality
                 </dt>
                 <dd>
-                  <StatusBadge tone={statusTone(foal.measurement.heartRate.signalQuality)}>
+                  <StatusBadge tone={signalQualityTones[foal.measurement.heartRate.signalQuality]}>
                     {formatSignalQuality(foal.measurement.heartRate.signalQuality)}
                   </StatusBadge>
                 </dd>
@@ -204,9 +203,8 @@ export function MonitorPage({
                   <Radio aria-hidden="true" /> Respiration
                 </dt>
                 <dd>
-                  <StatusBadge tone={statusTone(foal.respirationSensorStatus)}>
-                    {foal.respirationSensorStatus.charAt(0).toUpperCase() +
-                      foal.respirationSensorStatus.slice(1)}
+                  <StatusBadge tone={sensorStatusTones[foal.respirationSensorStatus]}>
+                    {sensorStatusLabels[foal.respirationSensorStatus]}
                   </StatusBadge>
                 </dd>
               </div>
@@ -215,9 +213,8 @@ export function MonitorPage({
                   <CircleDot aria-hidden="true" /> Movement
                 </dt>
                 <dd>
-                  <StatusBadge tone={statusTone(foal.measurement.movement.sensorStatus)}>
-                    {foal.measurement.movement.sensorStatus.charAt(0).toUpperCase() +
-                      foal.measurement.movement.sensorStatus.slice(1)}
+                  <StatusBadge tone={sensorStatusTones[foal.measurement.movement.sensorStatus]}>
+                    {sensorStatusLabels[foal.measurement.movement.sensorStatus]}
                   </StatusBadge>
                 </dd>
               </div>

@@ -99,102 +99,91 @@ const unavailableReading = (
   isStale: true,
 })
 
-const alertDetails = (
+const ALERT_METADATA: Record<
+  AlertKind,
+  {
+    category: Alert['category']
+    severity: AlertSeverity
+    title: string
+    message: string
+  }
+> = {
+  'high-heart-rate': {
+    category: 'physiological',
+    severity: 'critical',
+    title: 'Heart rate beyond upper alert limit',
+    message: 'Heart rate is above the configured range and alert buffer.',
+  },
+  'low-heart-rate': {
+    category: 'physiological',
+    severity: 'critical',
+    title: 'Heart rate beyond lower alert limit',
+    message: 'Heart rate is below the configured range and alert buffer.',
+  },
+  'high-respiration-rate': {
+    category: 'physiological',
+    severity: 'critical',
+    title: 'Respiration beyond upper alert limit',
+    message: 'Respiration is above the configured range and alert buffer.',
+  },
+  'low-respiration-rate': {
+    category: 'physiological',
+    severity: 'critical',
+    title: 'Respiration beyond lower alert limit',
+    message: 'Respiration is below the configured range and alert buffer.',
+  },
+  'ecg-signal-unavailable': {
+    category: 'equipment',
+    severity: 'warning',
+    title: 'ECG signal unavailable',
+    message: 'ECG signal unavailable. Check electrode contact.',
+  },
+  'respiration-signal-unavailable': {
+    category: 'equipment',
+    severity: 'warning',
+    title: 'Respiration signal unavailable',
+    message: 'Respiration signal unavailable. Check sensor placement.',
+  },
+  'device-offline': {
+    category: 'connection',
+    severity: 'critical',
+    title: 'Device offline',
+    message: 'No current device updates. Previous measurements are marked stale.',
+  },
+  'low-battery': {
+    category: 'equipment',
+    severity: 'warning',
+    title: 'Device battery low',
+    message: 'Battery is below the configured demonstration threshold.',
+  },
+}
+
+const createAlert = (
   foal: Foal,
   kind: AlertKind,
   startedAt: string,
   acknowledged = false,
-): Alert => {
-  const details: Record<
-    AlertKind,
-    {
-      category: Alert['category']
-      severity: AlertSeverity
-      title: string
-      message: string
-    }
-  > = {
-    'high-heart-rate': {
-      category: 'physiological',
-      severity: 'critical',
-      title: 'Heart rate beyond upper alert limit',
-      message: 'Heart rate is above the configured range and alert buffer.',
-    },
-    'low-heart-rate': {
-      category: 'physiological',
-      severity: 'critical',
-      title: 'Heart rate beyond lower alert limit',
-      message: 'Heart rate is below the configured range and alert buffer.',
-    },
-    'high-respiration-rate': {
-      category: 'physiological',
-      severity: 'critical',
-      title: 'Respiration beyond upper alert limit',
-      message: 'Respiration is above the configured range and alert buffer.',
-    },
-    'low-respiration-rate': {
-      category: 'physiological',
-      severity: 'critical',
-      title: 'Respiration beyond lower alert limit',
-      message: 'Respiration is below the configured range and alert buffer.',
-    },
-    'ecg-signal-unavailable': {
-      category: 'equipment',
-      severity: 'warning',
-      title: 'ECG signal unavailable',
-      message: 'ECG signal unavailable. Check electrode contact.',
-    },
-    'respiration-signal-unavailable': {
-      category: 'equipment',
-      severity: 'warning',
-      title: 'Respiration signal unavailable',
-      message: 'Respiration signal unavailable. Check sensor placement.',
-    },
-    'movement-sensor-unavailable': {
-      category: 'equipment',
-      severity: 'warning',
-      title: 'Movement sensor unavailable',
-      message: 'Movement classification is unavailable. Check the wearable position.',
-    },
-    'device-offline': {
-      category: 'connection',
-      severity: 'critical',
-      title: 'Device offline',
-      message: 'No current device updates. Previous measurements are marked stale.',
-    },
-    'low-battery': {
-      category: 'equipment',
-      severity: 'warning',
-      title: 'Device battery low',
-      message: 'Battery is below the configured demonstration threshold.',
-    },
-  }
+): Alert => ({
+  id: `scenario-${foal.id}-${kind}`,
+  foalId: foal.id,
+  kind,
+  ...ALERT_METADATA[kind],
+  startedAt,
+  status: 'active',
+  acknowledged,
+  acknowledgedAt: acknowledged ? startedAt : null,
+  acknowledgedBy: acknowledged ? 'Demo clinician' : null,
+})
 
-  return {
-    id: `scenario-${foal.id}-${kind}`,
-    foalId: foal.id,
-    kind,
-    ...details[kind],
-    startedAt,
-    status: 'active',
-    acknowledged,
-    acknowledgedAt: acknowledged ? startedAt : null,
-    acknowledgedBy: acknowledged ? 'Demo clinician' : null,
-  }
-}
-
-const activityTypeForAlert = (kind: AlertKind): ActivityType => {
-  const types: Partial<Record<AlertKind, ActivityType>> = {
-    'high-heart-rate': 'high-heart-rate-alert',
-    'low-heart-rate': 'low-heart-rate-alert',
-    'high-respiration-rate': 'high-respiration-alert',
-    'low-respiration-rate': 'low-respiration-alert',
-    'ecg-signal-unavailable': 'electrode-disconnected',
-    'respiration-signal-unavailable': 'respiration-sensor-unavailable',
-    'device-offline': 'device-offline',
-    'low-battery': 'low-battery',
-  }
-  return types[kind] ?? 'staff-note'
+const activityTypeForAlert: Record<AlertKind, ActivityType> = {
+  'high-heart-rate': 'high-heart-rate-alert',
+  'low-heart-rate': 'low-heart-rate-alert',
+  'high-respiration-rate': 'high-respiration-alert',
+  'low-respiration-rate': 'low-respiration-alert',
+  'ecg-signal-unavailable': 'electrode-disconnected',
+  'respiration-signal-unavailable': 'respiration-sensor-unavailable',
+  'device-offline': 'device-offline',
+  'low-battery': 'low-battery',
 }
 
 const activityCategoryForAlert = (alert: Alert): Activity['category'] => {
@@ -240,6 +229,30 @@ const resolveRelatedAlertActivities = (foal: Foal): Foal => {
         : item,
     ),
   }
+}
+
+/** Acknowledge an active alert and record the staff action in activity history. */
+const recordAcknowledgement = (
+  foal: Foal,
+  alert: Alert,
+  timestamp: string,
+  acknowledgedBy: string,
+): Foal => {
+  const acknowledgement = makeActivity(
+    foal,
+    timestamp,
+    'alert-acknowledged',
+    'staff',
+    `${alert.title} acknowledged by ${acknowledgedBy}; the condition remains active.`,
+    'acknowledged',
+    alert.id,
+  )
+  acknowledgement.acknowledgedAt = timestamp
+  acknowledgement.acknowledgedBy = acknowledgedBy
+  return prependActivity(
+    markRelatedActivityAcknowledged(foal, alert.id, timestamp, acknowledgedBy),
+    acknowledgement,
+  )
 }
 
 const makeActivity = (
@@ -307,13 +320,13 @@ const evaluateFoalMonitoring = (
 
   for (const kind of desiredKinds) {
     if (next.alerts.some((item) => item.kind === kind && item.status === 'active')) continue
-    const newAlert = alertDetails(next, kind, timestamp, acknowledgeNew)
+    const newAlert = createAlert(next, kind, timestamp, acknowledgeNew)
     newAlert.id = `${newAlert.id}-${timestamp}`
     next = { ...next, alerts: [...next.alerts, newAlert] }
     next = prependActivity(next, makeActivity(
       next,
       timestamp,
-      activityTypeForAlert(kind),
+      activityTypeForAlert[kind],
       'clinical',
       source === 'settings'
         ? `Updated monitoring settings make the existing reading eligible for a simulated alert. ${newAlert.message} No new measurement was taken.`
@@ -322,19 +335,7 @@ const evaluateFoalMonitoring = (
       newAlert.id,
     ))
     if (acknowledgeNew) {
-      next = markRelatedActivityAcknowledged(next, newAlert.id, timestamp, 'Demo clinician')
-      const acknowledgement = makeActivity(
-        next,
-        timestamp,
-        'alert-acknowledged',
-        'staff',
-        `${newAlert.title} acknowledged by Demo clinician; the condition remains active.`,
-        'acknowledged',
-        newAlert.id,
-      )
-      acknowledgement.acknowledgedAt = timestamp
-      acknowledgement.acknowledgedBy = 'Demo clinician'
-      next = prependActivity(next, acknowledgement)
+      next = recordAcknowledgement(next, newAlert, timestamp, 'Demo clinician')
     }
   }
   return next
@@ -347,6 +348,35 @@ const appendTrendPoint = (
 ) => {
   if (value === null) return points
   return [...points, { timestamp, value }].slice(-DEMONSTRATION_RANGES.trendPointLimit)
+}
+
+const advanceClinicalSeries = (
+  foal: Foal,
+  timestamp: string,
+  include: { ecg: boolean; respiration: boolean },
+): Foal => {
+  const fresh = createClinicalSeries(
+    new Date(timestamp),
+    foal.measurement.heartRate.value ?? 0,
+    foal.measurement.respirationRate.value ?? 0,
+  )
+  return {
+    ...foal,
+    clinicalSeries: {
+      ecg: include.ecg ? fresh.ecg : foal.clinicalSeries.ecg,
+      respiration: include.respiration ? fresh.respiration : foal.clinicalSeries.respiration,
+      heartRateTrend: appendTrendPoint(
+        foal.clinicalSeries.heartRateTrend,
+        timestamp,
+        foal.measurement.heartRate.value,
+      ),
+      respirationTrend: appendTrendPoint(
+        foal.clinicalSeries.respirationTrend,
+        timestamp,
+        foal.measurement.respirationRate.value,
+      ),
+    },
+  }
 }
 
 const activeAlertForScenario = (scenario: ScenarioId): AlertKind | null => {
@@ -460,15 +490,15 @@ const applyScenario = (foal: Foal, scenario: ScenarioId, timestamp: string): Foa
 
   const alertKind = activeAlertForScenario(scenario)
   // Physiological eligibility follows the active settings, not the scenario name.
-  if (alertKind && alertDetails(next, alertKind, timestamp).category !== 'physiological') {
-    const scenarioAlert = alertDetails(next, alertKind, timestamp)
+  if (alertKind && ALERT_METADATA[alertKind].category !== 'physiological') {
+    const scenarioAlert = createAlert(next, alertKind, timestamp)
     next = { ...next, alerts: [scenarioAlert] }
     next = prependActivity(
       next,
       makeActivity(
         next,
         timestamp,
-        activityTypeForAlert(alertKind),
+        activityTypeForAlert[alertKind],
         activityCategoryForAlert(scenarioAlert),
         scenarioAlert.message,
         'active',
@@ -509,29 +539,10 @@ const applyScenario = (foal: Foal, scenario: ScenarioId, timestamp: string): Foa
   }
 
   if (scenario !== 'offline') {
-    const freshSeries = createClinicalSeries(
-      new Date(timestamp),
-      next.measurement.heartRate.value ?? targets.heartRate,
-      next.measurement.respirationRate.value ?? targets.respirationRate,
-    )
-    next = {
-      ...next,
-      clinicalSeries: {
-        ecg: scenario === 'electrodeDisconnected' ? foal.clinicalSeries.ecg : freshSeries.ecg,
-        respiration:
-          scenario === 'respUnavailable' ? foal.clinicalSeries.respiration : freshSeries.respiration,
-        heartRateTrend: appendTrendPoint(
-          foal.clinicalSeries.heartRateTrend,
-          timestamp,
-          next.measurement.heartRate.value,
-        ),
-        respirationTrend: appendTrendPoint(
-          foal.clinicalSeries.respirationTrend,
-          timestamp,
-          next.measurement.respirationRate.value,
-        ),
-      },
-    }
+    next = advanceClinicalSeries(next, timestamp, {
+      ecg: scenario !== 'electrodeDisconnected',
+      respiration: scenario !== 'respUnavailable',
+    })
   }
 
   return evaluateFoalMonitoring(next, timestamp, 'measurement', scenario === 'acknowledged')
@@ -638,24 +649,10 @@ const advanceFoal = (foal: Foal, scenario: ScenarioId, tick: number, timestamp: 
     },
   }
 
-  const freshSeries = createClinicalSeries(new Date(timestamp), nextHeart, nextRespiration)
-  next = {
-    ...next,
-    clinicalSeries: {
-      ecg: heartAvailable ? freshSeries.ecg : foal.clinicalSeries.ecg,
-      respiration: respirationAvailable ? freshSeries.respiration : foal.clinicalSeries.respiration,
-      heartRateTrend: appendTrendPoint(
-        foal.clinicalSeries.heartRateTrend,
-        timestamp,
-        next.measurement.heartRate.value,
-      ),
-      respirationTrend: appendTrendPoint(
-        foal.clinicalSeries.respirationTrend,
-        timestamp,
-        next.measurement.respirationRate.value,
-      ),
-    },
-  }
+  next = advanceClinicalSeries(next, timestamp, {
+    ecg: heartAvailable,
+    respiration: respirationAvailable,
+  })
 
   return evaluateFoalMonitoring(advanceMovement(next, tick, timestamp), timestamp)
 }
@@ -825,19 +822,7 @@ export class MockFoalService {
           : item,
       ),
     }
-    next = markRelatedActivityAcknowledged(next, alertId, timestamp, acknowledgedBy)
-    const acknowledgement = makeActivity(
-      next,
-      timestamp,
-      'alert-acknowledged',
-      'staff',
-      `${target.title} acknowledged by ${acknowledgedBy}; the condition remains active.`,
-      'acknowledged',
-      target.id,
-    )
-    acknowledgement.acknowledgedAt = timestamp
-    acknowledgement.acknowledgedBy = acknowledgedBy
-    next = prependActivity(next, acknowledgement)
+    next = recordAcknowledgement(next, target, timestamp, acknowledgedBy)
 
     const foals = [...this.snapshot.foals]
     foals[index] = next

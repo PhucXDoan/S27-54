@@ -16,88 +16,19 @@ import { Link } from 'react-router-dom'
 import { ServerTelemetryPanel } from '../components/monitoring/ServerTelemetryPanel'
 
 import { DEMONSTRATION_RANGES } from '../config/demonstrationRanges'
-import type { Alert, Foal } from '../types/monitoring'
+import type { Foal } from '../types/monitoring'
 import { formatPosture, formatRelativeTime } from '../utils/formatters'
+import {
+  getActiveAlerts,
+  getPatientBoardState,
+  sortFoalsByPriority,
+} from '../utils/monitoringStatus'
 
 import './OverviewPage.css'
 
 interface OverviewPageProps {
   foals: Foal[]
   now?: Date
-}
-
-interface PatientState {
-  label: string
-  detail: string
-  tone: 'normal' | 'warning' | 'critical' | 'offline'
-  priority: number
-}
-
-function activeAlerts(foal: Foal): Alert[] {
-  return foal.alerts.filter((alert) => alert.status === 'active')
-}
-
-function getPatientState(foal: Foal): PatientState {
-  const alerts = activeAlerts(foal)
-  const unacknowledgedClinical = alerts.find(
-    (alert) => alert.category === 'physiological' && !alert.acknowledged,
-  )
-  const clinical = alerts.find((alert) => alert.category === 'physiological')
-  const equipment = alerts.find(
-    (alert) => alert.category === 'equipment' || alert.category === 'connection',
-  )
-
-  if (foal.connectionStatus === 'offline') {
-    return {
-      label: 'Device offline',
-      detail: equipment?.title ?? 'No live measurements',
-      tone: 'offline',
-      priority: 40,
-    }
-  }
-
-  if (unacknowledgedClinical) {
-    return {
-      label: 'Clinical alert',
-      detail: unacknowledgedClinical.title,
-      tone: 'critical',
-      priority: 50,
-    }
-  }
-
-  if (equipment) {
-    return {
-      label: 'Sensor attention',
-      detail: equipment.title,
-      tone: 'warning',
-      priority: 35,
-    }
-  }
-
-  if (clinical) {
-    return {
-      label: clinical.acknowledged ? 'Alert acknowledged' : 'Clinical alert',
-      detail: clinical.title,
-      tone: 'critical',
-      priority: 30,
-    }
-  }
-
-  if (foal.batteryPercentage <= DEMONSTRATION_RANGES.lowBatteryPercentage) {
-    return {
-      label: 'Low battery',
-      detail: `${foal.batteryPercentage}% remaining`,
-      tone: 'warning',
-      priority: 25,
-    }
-  }
-
-  return {
-    label: 'Monitoring normally',
-    detail: 'No active alerts',
-    tone: 'normal',
-    priority: 0,
-  }
 }
 
 const stateIcons = {
@@ -108,14 +39,12 @@ const stateIcons = {
 } as const
 
 export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
-  const sortedFoals = [...foals].sort(
-    (first, second) => getPatientState(second).priority - getPatientState(first).priority,
-  )
+  const sortedFoals = sortFoalsByPriority(foals)
   const alertCount = foals.reduce(
-    (count, foal) => count + activeAlerts(foal).filter((alert) => !alert.acknowledged).length,
+    (count, foal) => count + getActiveAlerts(foal.alerts).filter((alert) => !alert.acknowledged).length,
     0,
   )
-  const attentionCount = foals.filter((foal) => getPatientState(foal).priority > 0).length
+  const attentionCount = foals.filter((foal) => getPatientBoardState(foal).priority > 0).length
   const onlineCount = foals.filter((foal) => foal.connectionStatus === 'connected').length
 
   return (
@@ -196,7 +125,7 @@ export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
 
         <div className="patient-list">
           {sortedFoals.map((foal) => {
-            const state = getPatientState(foal)
+            const state = getPatientBoardState(foal)
             const StateIcon = stateIcons[state.tone]
             const isDeviceOffline = foal.connectionStatus === 'offline'
             const heartRateIsStale =

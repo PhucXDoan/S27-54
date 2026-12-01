@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, Route, Routes, useMatch, useNavigate, useParams } from 'react-router-dom'
 
 import { ClinicalDetails } from './components/clinical/ClinicalDetails'
 import { DevScenarioPanel } from './components/demo/DevScenarioPanel'
@@ -89,14 +89,13 @@ function ApplicationRoutes({ service }: { service: MockFoalService }) {
 }
 
 function DemoControls({ service }: { service: MockFoalService }) {
-  const location = useLocation()
   const snapshot = useSyncExternalStore(
     service.subscribe,
     service.getSnapshot,
     service.getServerSnapshot,
   )
-  const routeMatch = location.pathname.match(/^\/foals\/([^/]+)/)
-  const routeFoalId = routeMatch?.[1]
+  const routeMatch = useMatch('/foals/:foalId/*')
+  const routeFoalId = routeMatch?.params.foalId
   if (!DEMO_TOOLS_ENABLED) return null
 
   return (

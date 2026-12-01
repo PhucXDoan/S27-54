@@ -8,8 +8,6 @@ import type {
   VitalReading,
 } from '../types/monitoring'
 
-export type FoalOverallStatus = 'clinical-alert' | 'equipment-alert' | 'offline' | 'monitoring'
-
 export const getRangeStatus = (
   value: number | null,
   range: Pick<DemonstrationRange, 'min' | 'max'> & { buffer?: number },
@@ -23,13 +21,19 @@ export const getRangeStatus = (
   return 'within'
 }
 
+/** A stale or unreliable reading must not receive a physiological status. */
+export const isReadingUsable = (
+  reading: Pick<VitalReading, 'isStale' | 'signalQuality'>,
+): boolean =>
+  !reading.isStale &&
+  reading.signalQuality !== 'poor' &&
+  reading.signalQuality !== 'unavailable'
+
 export const getReadingRangeStatus = (
   reading: VitalReading,
   range: Pick<DemonstrationRange, 'min' | 'max'> & { buffer?: number },
 ): RangeStatus =>
-  reading.isStale || reading.signalQuality === 'poor' || reading.signalQuality === 'unavailable'
-    ? 'unavailable'
-    : getRangeStatus(reading.value, range)
+  isReadingUsable(reading) ? getRangeStatus(reading.value, range) : 'unavailable'
 
 export const getRangeForVital = (kind: VitalKind): DemonstrationRange =>
   kind === 'heartRate' ? DEMONSTRATION_RANGES.heartRate : DEMONSTRATION_RANGES.respirationRate
@@ -48,31 +52,84 @@ export const getTrendDirection = (
 export const getActiveAlerts = (alerts: readonly Alert[]): Alert[] =>
   alerts.filter((item) => item.status === 'active')
 
-export const getFoalOverallStatus = (foal: Foal): FoalOverallStatus => {
-  if (foal.connectionStatus === 'offline') return 'offline'
+export interface PatientBoardState {
+  label: string
+  detail: string
+  tone: 'normal' | 'warning' | 'critical' | 'offline'
+  /** Higher means more urgent. */
+  priority: number
+}
+
+/** Display state and sorting priority for the overview patient board. */
+export const getPatientBoardState = (foal: Foal): PatientBoardState => {
   const alerts = getActiveAlerts(foal.alerts)
-  if (alerts.some((item) => item.category === 'physiological')) return 'clinical-alert'
-  if (alerts.some((item) => item.category === 'equipment' || item.category === 'connection')) {
-    return 'equipment-alert'
+  const unacknowledgedClinical = alerts.find(
+    (alert) => alert.category === 'physiological' && !alert.acknowledged,
+  )
+  const clinical = alerts.find((alert) => alert.category === 'physiological')
+  const equipment = alerts.find(
+    (alert) => alert.category === 'equipment' || alert.category === 'connection',
+  )
+
+  if (foal.connectionStatus === 'offline') {
+    return {
+      label: 'Device offline',
+      detail: equipment?.title ?? 'No live measurements',
+      tone: 'offline',
+      priority: 40,
+    }
   }
-  return 'monitoring'
+
+  if (unacknowledgedClinical) {
+    return {
+      label: 'Clinical alert',
+      detail: unacknowledgedClinical.title,
+      tone: 'critical',
+      priority: 50,
+    }
+  }
+
+  if (equipment) {
+    return {
+      label: 'Sensor attention',
+      detail: equipment.title,
+      tone: 'warning',
+      priority: 35,
+    }
+  }
+
+  if (clinical) {
+    return {
+      label: clinical.acknowledged ? 'Alert acknowledged' : 'Clinical alert',
+      detail: clinical.title,
+      tone: 'critical',
+      priority: 30,
+    }
+  }
+
+  if (foal.batteryPercentage <= DEMONSTRATION_RANGES.lowBatteryPercentage) {
+    return {
+      label: 'Low battery',
+      detail: `${foal.batteryPercentage}% remaining`,
+      tone: 'warning',
+      priority: 25,
+    }
+  }
+
+  return {
+    label: 'Monitoring normally',
+    detail: 'No active alerts',
+    tone: 'normal',
+    priority: 0,
+  }
 }
 
-const PRIORITY: Record<FoalOverallStatus, number> = {
-  'clinical-alert': 0,
-  'equipment-alert': 1,
-  offline: 1,
-  monitoring: 2,
-}
-
-/** Stable sort for the overview: urgent clinical states, equipment/offline, then normal monitoring. */
+/** Stable sort for the patient board: most urgent first, original order preserved for ties. */
 export const sortFoalsByPriority = (foals: readonly Foal[]): Foal[] =>
   foals
     .map((foal, index) => ({ foal, index }))
-    .sort((left, right) => {
-      const priorityDifference =
-        PRIORITY[getFoalOverallStatus(left.foal)] - PRIORITY[getFoalOverallStatus(right.foal)]
-      return priorityDifference || left.index - right.index
-    })
+    .sort((left, right) =>
+      getPatientBoardState(right.foal).priority - getPatientBoardState(left.foal).priority ||
+      left.index - right.index,
+    )
     .map(({ foal }) => foal)
-

@@ -78,8 +78,7 @@ p {
 
 h1,
 h2,
-h3,
-.display-type {
+h3 {
   font-family: 'Manrope', 'Segoe UI Variable', 'Segoe UI', sans-serif;
   letter-spacing: -0.025em;
 }
@@ -264,27 +263,6 @@ h3,
 
 .button--primary:hover {
   background: var(--brand-strong);
-}
-
-.button--secondary {
-  border-color: var(--line-strong);
-  color: var(--ink);
-  background: #fff;
-}
-
-.button--secondary:hover {
-  border-color: #aebfba;
-  background: var(--surface-soft);
-}
-
-.button--ghost {
-  color: var(--muted-strong);
-  background: transparent;
-}
-
-.button--ghost:hover {
-  background: rgba(11, 97, 89, 0.07);
-  color: var(--brand-strong);
 }
 
 .button:disabled {

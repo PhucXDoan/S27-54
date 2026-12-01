@@ -29,9 +29,10 @@ function isTelemetrySample(value: unknown): value is TelemetrySample {
 }
 
 function getChartPoints(samples: TelemetrySample[]): string {
-  if (samples.length < 2) return ''
+  const latest = samples[samples.length - 1]
+  if (!latest) return ''
 
-  const t1      = Date.parse(samples[samples.length - 1].timestamp)
+  const t1      = Date.parse(latest.timestamp)
   const t0      = t1 - WINDOW_MS
   const visible = samples.filter((s) => Date.parse(s.timestamp) >= t0)
   if (visible.length < 2) return ''
@@ -70,12 +71,15 @@ export function ServerTelemetryPanel() {
         const incoming = JSON.parse(event.data) as { alert: boolean, batch: unknown[] }
         if (!Array.isArray(incoming.batch)) return
         const batch = incoming.batch.filter(isTelemetrySample)
-        if (batch.length === 0) return
+        const latest = batch[batch.length - 1]
+        if (!latest) return
         setConnected(true)
-        setSample(batch[batch.length - 1])
+        setSample(latest)
         setSamples((previous) => {
           const next = [...previous, ...batch]
-          const cutoff = Date.parse(next[next.length - 1].timestamp) - WINDOW_MS
+          const newest = next[next.length - 1]
+          if (!newest) return previous
+          const cutoff = Date.parse(newest.timestamp) - WINDOW_MS
           return next.filter((s) => Date.parse(s.timestamp) >= cutoff)
         })
         if (incoming.alert) {
