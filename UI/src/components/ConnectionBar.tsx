@@ -8,14 +8,14 @@ import {
   WifiOff,
 } from 'lucide-react'
 
-import type { ConnectionStatus } from '../../types/monitoring'
-import { DEMONSTRATION_RANGES } from '../../config/demonstrationRanges'
-import { formatExactTime } from '../../utils/formatters'
+import type { ConnectionStatus } from '../monitoring'
+import { DEMONSTRATION_RANGES } from '../monitoring'
+import { formatExactTime } from '../monitoring'
 import { StatusBadge } from './StatusBadge'
 import {
   connectionStatusLabels,
   connectionStatusTones,
-} from './presentation'
+} from '../monitoring'
 
 import './ConnectionBar.css'
 

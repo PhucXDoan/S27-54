@@ -10,15 +10,15 @@ import {
   Waves,
 } from 'lucide-react'
 import type { ComponentType, ReactNode } from 'react'
-import { DEMONSTRATION_RANGE_DISCLAIMER } from '../../config/demonstrationRanges'
-import type { ElectrodeStatus, Foal, SensorStatus, SignalQuality, VitalReading } from '../../types/monitoring'
+import { DEMONSTRATION_RANGE_DISCLAIMER } from '../monitoring'
+import type { ElectrodeStatus, Foal, SensorStatus, SignalQuality, VitalReading } from '../monitoring'
 import {
   formatExactTime,
   formatPosture,
   formatRelativeTime,
   formatSignalQuality,
   formatVitalValue,
-} from '../../utils/formatters'
+} from '../monitoring'
 import { MovementInsights } from './MovementInsights'
 import { VitalTrendChart } from './VitalTrendChart'
 import { WaveformChart } from './WaveformChart'

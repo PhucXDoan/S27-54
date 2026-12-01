@@ -1,7 +1,7 @@
 import { Activity, Clock3, Radio } from 'lucide-react'
 
-import type { VitalReading } from '../../types/monitoring'
-import { formatExactTime, formatSignalQuality } from '../../utils/formatters'
+import type { VitalReading } from '../monitoring'
+import { formatExactTime, formatSignalQuality } from '../monitoring'
 import { StatusBadge } from './StatusBadge'
 import { TrendArrow } from './TrendArrow'
 import {
@@ -10,7 +10,7 @@ import {
   rangeStatusLabels,
   rangeStatusTones,
   signalQualityTones,
-} from './presentation'
+} from '../monitoring'
 
 import './VitalSignCard.css'
 

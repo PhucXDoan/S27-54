@@ -1,6 +1,4 @@
-import { DEMONSTRATION_RANGES } from '../config/demonstrationRanges'
-import { createDefaultMonitoringSettings } from '../config/monitoringSettings'
-import { getRangeStatus, getTrendDirection } from '../utils/monitoringStatus'
+import { createDefaultMonitoringSettings, DEMONSTRATION_RANGES, getRangeStatus, getTrendDirection } from './monitoring'
 import type {
   Activity,
   Alert,
@@ -9,7 +7,7 @@ import type {
   Scenario,
   ScenarioId,
   VitalReading,
-} from '../types/monitoring'
+} from './monitoring'
 
 const atOffset = (now: Date, milliseconds: number): string =>
   new Date(now.getTime() + milliseconds).toISOString()

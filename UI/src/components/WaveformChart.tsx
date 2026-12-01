@@ -1,5 +1,5 @@
 import { useId, useMemo } from 'react'
-import type { WaveformPoint } from '../../types/monitoring'
+import type { WaveformPoint } from '../monitoring'
 import styles from './WaveformChart.module.css'
 
 export type WaveformKind = 'ecg' | 'respiration'

@@ -1,9 +1,9 @@
 import { useNavigate } from 'react-router-dom'
 
-import { HistoryTable } from '../components/activity/HistoryTable'
-import { ConnectionBar } from '../components/monitoring/ConnectionBar'
-import type { Foal } from '../types/monitoring'
-import { formatExactTime, formatRelativeTime } from '../utils/formatters'
+import { HistoryTable } from '../components/HistoryTable'
+import { ConnectionBar } from '../components/ConnectionBar'
+import type { Foal } from '../monitoring'
+import { formatExactTime, formatRelativeTime } from '../monitoring'
 
 import './HistoryPage.css'
 

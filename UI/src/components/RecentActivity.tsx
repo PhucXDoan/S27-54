@@ -6,8 +6,8 @@ import {
   UserRoundCheck,
 } from 'lucide-react'
 import type { ComponentType } from 'react'
-import type { Activity } from '../../types/monitoring'
-import { formatExactTime, formatRelativeTime } from '../../utils/formatters'
+import type { Activity } from '../monitoring'
+import { formatExactTime, formatRelativeTime } from '../monitoring'
 import styles from './RecentActivity.module.css'
 
 export interface RecentActivityProps {

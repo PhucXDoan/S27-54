@@ -1,9 +1,9 @@
 import { useId, useRef } from 'react'
 import type { PointerEvent } from 'react'
 
-import { MONITORING_UI_BOUNDS } from '../../config/monitoringSettings'
-import type { MonitoringSettingsErrors } from '../../config/monitoringSettings'
-import type { MonitoringSettings, VitalKind } from '../../types/monitoring'
+import { MONITORING_UI_BOUNDS } from '../monitoring'
+import type { MonitoringSettingsErrors } from '../monitoring'
+import type { MonitoringSettings, VitalKind } from '../monitoring'
 import styles from './MonitoringRangeCard.module.css'
 
 export interface EditableRange {

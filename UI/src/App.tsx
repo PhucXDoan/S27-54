@@ -1,15 +1,15 @@
 import { useSyncExternalStore } from 'react'
 import { Navigate, Route, Routes, useMatch, useNavigate, useParams } from 'react-router-dom'
 
-import { ClinicalDetails } from './components/clinical/ClinicalDetails'
-import { DevScenarioPanel } from './components/demo/DevScenarioPanel'
-import { AppHeader } from './components/layout/AppHeader'
+import { ClinicalDetails } from './components/ClinicalDetails'
+import { DevScenarioPanel } from './components/DevScenarioPanel'
+import { AppHeader } from './components/AppHeader'
 import {
   type MockFoalService,
   mockFoalService,
   selectFoalById,
-} from './services/mockFoalService'
-import type { ScenarioId } from './types/monitoring'
+} from './mockFoalService'
+import type { ScenarioId } from './monitoring'
 import { HistoryPage } from './pages/HistoryPage'
 import { MonitorPage } from './pages/MonitorPage'
 import { NotFoundPage } from './pages/NotFoundPage'

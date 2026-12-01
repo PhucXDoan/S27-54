@@ -8,13 +8,13 @@ import {
   WifiOff,
 } from 'lucide-react'
 
-import type { Alert } from '../../types/monitoring'
-import { formatExactTime } from '../../utils/formatters'
+import type { Alert } from '../monitoring'
+import { formatExactTime } from '../monitoring'
 import { StatusBadge } from './StatusBadge'
 import {
   alertCategoryLabels,
   alertSeverityTones,
-} from './presentation'
+} from '../monitoring'
 
 import './AlertBanner.css'
 

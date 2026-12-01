@@ -1,7 +1,7 @@
 import { CheckCircle2, CircleDot, Filter } from 'lucide-react'
 import { useId, useMemo, useState } from 'react'
-import type { Activity } from '../../types/monitoring'
-import { formatExactDateTime, formatExactTime } from '../../utils/formatters'
+import type { Activity } from '../monitoring'
+import { formatExactDateTime, formatExactTime } from '../monitoring'
 import styles from './HistoryTable.module.css'
 
 type HistoryFilter = 'all' | Activity['category']

@@ -7,14 +7,8 @@ import {
   TriangleAlert,
 } from 'lucide-react'
 
+import type { StatusBadgeTone } from '../monitoring'
 import './StatusBadge.css'
-
-export type StatusBadgeTone =
-  | 'positive'
-  | 'warning'
-  | 'critical'
-  | 'info'
-  | 'neutral'
 
 export interface StatusBadgeProps {
   children: ReactNode

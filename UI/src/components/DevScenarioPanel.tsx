@@ -1,7 +1,7 @@
 import { Bug, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 
-import type { Foal, Scenario, ScenarioId } from '../../types/monitoring'
+import type { Foal, Scenario, ScenarioId } from '../monitoring'
 
 import './DevScenarioPanel.css'
 

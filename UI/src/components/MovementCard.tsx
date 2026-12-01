@@ -1,12 +1,12 @@
 import { Clock3, Footprints, Radio, RefreshCw } from 'lucide-react'
 
-import type { MovementMeasurement } from '../../types/monitoring'
+import type { MovementMeasurement } from '../monitoring'
 import { StatusBadge } from './StatusBadge'
-import { formatExactTime, formatPosture } from '../../utils/formatters'
+import { formatExactTime, formatPosture } from '../monitoring'
 import {
   sensorStatusLabels,
   sensorStatusTones,
-} from './presentation'
+} from '../monitoring'
 
 import './MovementCard.css'
 

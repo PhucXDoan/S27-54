@@ -1,4 +1,4 @@
-import type { RangeStatus, TrendDirection } from '../../types/monitoring'
+import type { RangeStatus, TrendDirection } from '../monitoring'
 
 import './TrendArrow.css'
 

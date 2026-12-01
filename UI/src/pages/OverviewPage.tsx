@@ -13,16 +13,16 @@ import {
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
-import { ServerTelemetryPanel } from '../components/monitoring/ServerTelemetryPanel'
+import { ServerTelemetryPanel } from '../components/ServerTelemetryPanel'
 
-import { DEMONSTRATION_RANGES } from '../config/demonstrationRanges'
-import type { Foal } from '../types/monitoring'
-import { formatPosture, formatRelativeTime } from '../utils/formatters'
+import { DEMONSTRATION_RANGES } from '../monitoring'
+import type { Foal } from '../monitoring'
+import { formatPosture, formatRelativeTime } from '../monitoring'
 import {
   getActiveAlerts,
   getPatientBoardState,
   sortFoalsByPriority,
-} from '../utils/monitoringStatus'
+} from '../monitoring'
 
 import './OverviewPage.css'
 

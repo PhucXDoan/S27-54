@@ -9,28 +9,28 @@ import {
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 
-import { RecentActivity } from '../components/activity/RecentActivity'
-import { MonitoringRangeCard } from '../components/configuration/MonitoringRangeCard'
-import { AlertList } from '../components/monitoring/AlertList'
-import { ConnectionBar } from '../components/monitoring/ConnectionBar'
-import { MovementCard } from '../components/monitoring/MovementCard'
-import { PatientIdentity } from '../components/monitoring/PatientIdentity'
-import { StatusBadge } from '../components/monitoring/StatusBadge'
+import { RecentActivity } from '../components/RecentActivity'
+import { MonitoringRangeCard } from '../components/MonitoringRangeCard'
+import { AlertList } from '../components/AlertList'
+import { ConnectionBar } from '../components/ConnectionBar'
+import { MovementCard } from '../components/MovementCard'
+import { PatientIdentity } from '../components/PatientIdentity'
+import { StatusBadge } from '../components/StatusBadge'
 import {
   electrodeStatusLabels,
   electrodeStatusTones,
   sensorStatusLabels,
   sensorStatusTones,
   signalQualityTones,
-} from '../components/monitoring/presentation'
-import { VitalSignCard } from '../components/monitoring/VitalSignCard'
-import type { Foal, MonitoringSettings } from '../types/monitoring'
+} from '../monitoring'
+import { VitalSignCard } from '../components/VitalSignCard'
+import type { Foal, MonitoringSettings } from '../monitoring'
 import {
   formatAge,
   formatExactTime,
   formatRelativeTime,
   formatSignalQuality,
-} from '../utils/formatters'
+} from '../monitoring'
 
 import './MonitorPage.css'
 

@@ -1,6 +1,6 @@
 import { CalendarDays, ImageOff, MapPin, ShieldPlus } from 'lucide-react'
 
-import type { Foal } from '../../types/monitoring'
+import type { Foal } from '../monitoring'
 
 import './PatientIdentity.css'
 

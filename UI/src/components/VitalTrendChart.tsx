@@ -1,6 +1,6 @@
 import { useId, useMemo } from 'react'
-import type { VitalPoint } from '../../types/monitoring'
-import { formatExactTime } from '../../utils/formatters'
+import type { VitalPoint } from '../monitoring'
+import { formatExactTime } from '../monitoring'
 import styles from './VitalTrendChart.module.css'
 
 export interface VitalTrendChartProps {

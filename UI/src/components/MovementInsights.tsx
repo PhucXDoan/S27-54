@@ -1,7 +1,7 @@
 import { ArrowDownToLine, ArrowUpFromLine, Footprints, TimerReset } from 'lucide-react'
 import { useMemo } from 'react'
-import type { Activity, Posture } from '../../types/monitoring'
-import { formatExactTime, formatPosture, formatRelativeTime } from '../../utils/formatters'
+import type { Activity, Posture } from '../monitoring'
+import { formatExactTime, formatPosture, formatRelativeTime } from '../monitoring'
 import styles from './MovementInsights.module.css'
 
 export interface MovementInsightsProps {

@@ -1,4 +1,4 @@
-import type { Alert } from '../../types/monitoring'
+import type { Alert } from '../monitoring'
 import { AlertBanner } from './AlertBanner'
 
 import './AlertList.css'
