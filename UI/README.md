@@ -68,18 +68,14 @@ Statuses use both color and text: green inside the configured range, amber outsi
 
 ## Architecture
 
-- `src/pages/` — route-level overview, monitor, and history views.
-- `src/components/monitoring/` — reusable vital, trend-arrow, connection, identity, movement, and alert components.
-- `src/components/activity/` — recent activity and full history.
-- `src/components/clinical/` — simulated waveforms, longer trends, and posture insights.
-- `src/types/monitoring.ts` — typed domain model.
-- `src/data/mockFoals.ts` — initial patients, events, waveform fixtures, and scenario catalog.
-- `src/services/mockFoalService.ts` — subscription-based simulation, scenario changes, alert acknowledgement, and gradual updates.
-- `src/config/demonstrationRanges.ts` — default demonstration limits and update timing.
-- `src/config/monitoringSettings.ts` — centralized editor bounds, defaults, and field validation.
-- `src/services/monitoringSettingsStorage.ts` — per-foal/session browser persistence for active settings and drafts.
-- `src/utils/` — formatting and status/trend mapping.
+- `src/monitoring.ts` — typed domain model, demonstration ranges, formatting, status/trend mapping, and alert helpers.
+- `src/mock_foals.ts` — initial patients, events, waveform fixtures, and scenario catalog.
+- `src/mock_foal_service.ts` — subscription-based simulation, scenario changes, alert acknowledgement, and gradual updates.
+- `src/pages/` — route-level overview, monitor, history, and clinical views.
+- `src/components/` — reusable vital, trend, connection, identity, movement, alert, and chart components.
+- `src/App.tsx` — routing, demo controls, and the top-level shell.
+- `src/server/` — Express backend and ESP32 firmware (kept as-is).
 
 ## Future integration points
 
-Replace `mockFoalService` with a real API-backed service that exposes the same snapshot/subscription boundary; presentation components do not depend on transport details. The compact in-card range editor currently updates prototype session settings through that service. Any future API can replace browser persistence and use the same typed settings and centralized validation.
+Replace `mock_foal_service` with a real API-backed service that exposes the same snapshot/subscription boundary; presentation components do not depend on transport details. The compact in-card range editor currently updates prototype session settings through that service. Any future API can replace browser persistence and use the same typed settings and centralized validation.
