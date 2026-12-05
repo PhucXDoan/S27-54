@@ -1,57 +1,72 @@
-import { Activity, ArrowUpRight, CircleDot, FileClock, Gauge, HeartPulse, Radio } from 'lucide-react';
+import { Activity, ArrowUpRight, FileClock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
-import { RecentActivity } from '../components/RecentActivity';
-import { MonitoringRangeCard } from '../components/MonitoringRangeCard';
+import type { Foal, Foal_Reading, Foal_Settings } from '../foals_data';
 import { AlertList } from '../components/AlertList';
 import { ConnectionBar } from '../components/ConnectionBar';
-import { MovementCard } from '../components/MovementCard';
+import { MonitoringRangeCard } from '../components/MonitoringRangeCard';
 import { PatientIdentity } from '../components/PatientIdentity';
-import { StatusBadge } from '../components/StatusBadge';
-import {
-    electrode_status_labels,
-    electrode_status_tones,
-    sensor_status_labels,
-    sensor_status_tones,
-    signal_quality_tones,
-} from '../monitoring';
 import { VitalSignCard } from '../components/VitalSignCard';
-import type { Foal, Monitoring_Settings } from '../monitoring';
-import { format_age, format_exact_time, format_relative_time, format_signal_quality } from '../monitoring';
+import { get_range_status } from '../monitoring';
+import type { Trend_Direction } from '../monitoring';
 
 import './MonitorPage.css';
 
 interface MonitorPageProps {
     foal: Foal;
-    onAcknowledgeAlert: (alertId: string) => void;
-    onApplyMonitoringSettings: (settings: Monitoring_Settings) => boolean;
-    onSaveMonitoringSettingsDraft: (settings: Monitoring_Settings) => boolean;
-    settingsPersistenceAvailable: boolean;
-    now?: Date;
+    onAcknowledgeAlert: (foalId: string, alertId: string) => void;
+    onApplySettings: (foalId: string, settings: Foal_Settings) => void;
 }
 
-export function MonitorPage({
-    foal,
-    onAcknowledgeAlert,
-    onApplyMonitoringSettings,
-    onSaveMonitoringSettingsDraft,
-    settingsPersistenceAvailable,
-    now = new Date(),
-}: MonitorPageProps) {
+const STALE_MS = 30_000;
+
+const get_latest = (foal: Foal): Foal_Reading | null =>
+    foal.readings.length > 0 ? foal.readings[foal.readings.length - 1] : null;
+
+const get_previous = (foal: Foal): Foal_Reading | null =>
+    foal.readings.length > 1 ? foal.readings[foal.readings.length - 2] : null;
+
+const get_connection = (reading: Foal_Reading | null, now: Date): 'online' | 'stale' | 'offline' => {
+    if (!reading) return 'offline';
+    const age = now.getTime() - Date.parse(reading.ts);
+    if (age > 120_000) return 'offline';
+    if (age > STALE_MS) return 'stale';
+    return 'online';
+};
+
+const get_trend = (current: number | null, previous: number | null): { direction: Trend_Direction; delta: number | null } => {
+    if (current === null || previous === null) return { direction: 'stable', delta: null };
+    const delta = current - previous;
+    if (Math.abs(delta) <= 1) return { direction: 'stable', delta };
+    return { direction: delta > 0 ? 'up' : 'down', delta };
+};
+
+///////////////////////////////////////////////////////////////////////////////////
+//
+// Live monitor for a single foal: vitals, alerts, and range settings.
+//
+
+
+export function MonitorPage({ foal, onAcknowledgeAlert, onApplySettings }: MonitorPageProps) {
     const navigate = useNavigate();
-    const activeAlerts = foal.alerts.filter((alert) => alert.status === 'active');
-    const movementIsStale = foal.connectionStatus === 'offline';
+    const now = new Date();
+    const latest = get_latest(foal);
+    const previous = get_previous(foal);
+    const connection = get_connection(latest, now);
+    const isStale = connection !== 'online';
+
+    const hrTrend = get_trend(latest?.heart_rate_bpm ?? null, previous?.heart_rate_bpm ?? null);
+    const respTrend = get_trend(latest?.respiration_bpm ?? null, previous?.respiration_bpm ?? null);
+
+    const activeAlerts = foal.alerts.filter((a) => !a.acknowledged);
+    const allAlerts = foal.alerts;
 
     return (
         <main className="monitor-page">
             <ConnectionBar
-                status={foal.connectionStatus}
-                batteryPercentage={foal.batteryPercentage}
-                lastValidUpdate={foal.lastValidUpdate}
-                lastUpdateLabel={`${format_exact_time(foal.lastValidUpdate)} · ${format_relative_time(
-                    foal.lastValidUpdate,
-                    now,
-                )}`}
+                connection={connection}
+                batteryPct={latest?.battery_pct ?? 0}
+                lastReadingTs={latest?.ts ?? null}
                 onBack={() => navigate('/')}
                 title={`${foal.name} / Live monitor`}
                 actions={
@@ -65,157 +80,68 @@ export function MonitorPage({
                 }
             />
 
-            {foal.connectionStatus === 'offline' && (
+            {connection === 'offline' && (
                 <div className="monitor-page__offline" role="alert">
-                    <Radio aria-hidden="true" />
-                    <div>
-                        <strong>DEVICE OFFLINE</strong>
-                        <span>
-                            No new measurements are being received. Values below are the last known readings and are
-                            marked stale.
-                        </span>
-                    </div>
+                    <strong>DEVICE OFFLINE</strong>
+                    <span>No recent readings. Values below are the last known readings.</span>
                 </div>
             )}
 
             <div className="monitor-page__grid">
                 <div className="monitor-page__primary">
                     <AlertList
-                        alerts={activeAlerts}
-                        getStartTimeLabel={(alert) =>
-                            `${format_exact_time(alert.startedAt)} · ${format_relative_time(alert.startedAt, now)}`
-                        }
-                        getAcknowledgementLabel={(alert) =>
-                            alert.acknowledgedAt
-                                ? `Acknowledged by ${alert.acknowledgedBy ?? 'staff'} at ${format_exact_time(
-                                      alert.acknowledgedAt,
-                                  )}. Condition remains active.`
-                                : undefined
-                        }
-                        onAcknowledge={onAcknowledgeAlert}
-                        onOpenDetails={() => navigate(`/foals/${foal.id}/clinical`)}
+                        alerts={allAlerts}
+                        title="Alerts"
+                        emptyMessage="No alerts"
+                        onAcknowledge={(alertId) => onAcknowledgeAlert(foal.id, alertId)}
                     />
 
                     <section className="monitor-page__vitals" aria-label="Current vital signs">
                         <VitalSignCard
                             label="Heart rate"
-                            reading={foal.measurement.heartRate}
-                            signalLabel="ECG signal"
-                            latestReadingLabel={format_exact_time(foal.measurement.heartRate.lastValidAt)}
-                            unavailableMessage="Heart rate unavailable"
-                            unavailableHint="Check ECG electrode contact."
-                            staleMessage="Previous heart rate — stale"
+                            value={latest?.heart_rate_bpm ?? null}
+                            unit="bpm"
+                            range={foal.settings.heart_rate}
+                            trend={hrTrend.direction}
+                            delta={hrTrend.delta}
+                            lastReadingTs={latest?.ts ?? null}
+                            isStale={isStale}
                         />
                         <VitalSignCard
                             label="Respiration rate"
-                            reading={foal.measurement.respirationRate}
-                            signalLabel="Respiration signal"
-                            latestReadingLabel={format_exact_time(foal.measurement.respirationRate.lastValidAt)}
-                            unavailableMessage="Respiration unavailable"
-                            unavailableHint="Check the respiration sensor connection."
-                            staleMessage="Previous respiration rate — stale"
+                            value={latest?.respiration_bpm ?? null}
+                            unit="breaths/min"
+                            range={foal.settings.respiration_rate}
+                            trend={respTrend.direction}
+                            delta={respTrend.delta}
+                            lastReadingTs={latest?.ts ?? null}
+                            isStale={isStale}
                         />
                     </section>
-
-                    <MovementCard
-                        movement={foal.measurement.movement}
-                        isStale={movementIsStale}
-                        lastPostureChangeLabel={format_relative_time(
-                            foal.measurement.movement.lastPostureChangeAt,
-                            now,
-                        )}
-                        lastStandingLabel={
-                            foal.measurement.movement.lastStandAt
-                                ? `Stood up ${format_relative_time(foal.measurement.movement.lastStandAt, now)}`
-                                : undefined
-                        }
-                    />
 
                     <button
                         className="clinical-details-cta"
                         type="button"
-                        onClick={() => navigate(`/foals/${foal.id}/clinical`)}
+                        onClick={() => navigate(`/foals/${foal.id}/history`)}
                     >
                         <span className="clinical-details-cta__icon">
                             <Activity aria-hidden="true" />
                         </span>
                         <span>
-                            <strong>View clinical details and waveforms</strong>
-                            <small>ECG, respiration, longer trends, and movement transitions</small>
+                            <strong>View reading history</strong>
+                            <small>All readings from the device</small>
                         </span>
                         <ArrowUpRight aria-hidden="true" />
                     </button>
-
-                    <RecentActivity
-                        events={foal.activity}
-                        onViewFullHistory={() => navigate(`/foals/${foal.id}/history`)}
-                        maxItems={7}
-                    />
                 </div>
 
-                <aside className="monitor-page__rail" aria-label="Patient and sensor details">
-                    <PatientIdentity foal={foal} ageLabel={format_age(foal.dateOfBirth, now)} />
-
-                    <section className="sensor-summary panel" aria-labelledby="sensor-summary-title">
-                        <div className="sensor-summary__heading">
-                            <div>
-                                <p className="eyebrow">Device health</p>
-                                <h2 id="sensor-summary-title">Sensors</h2>
-                            </div>
-                            <Gauge aria-hidden="true" />
-                        </div>
-                        <dl>
-                            <div>
-                                <dt>
-                                    <HeartPulse aria-hidden="true" /> ECG electrode
-                                </dt>
-                                <dd>
-                                    <StatusBadge tone={electrode_status_tones[foal.electrodeStatus]}>
-                                        {electrode_status_labels[foal.electrodeStatus]}
-                                    </StatusBadge>
-                                </dd>
-                            </div>
-                            <div>
-                                <dt>
-                                    <Activity aria-hidden="true" /> ECG quality
-                                </dt>
-                                <dd>
-                                    <StatusBadge tone={signal_quality_tones[foal.measurement.heartRate.signalQuality]}>
-                                        {format_signal_quality(foal.measurement.heartRate.signalQuality)}
-                                    </StatusBadge>
-                                </dd>
-                            </div>
-                            <div>
-                                <dt>
-                                    <Radio aria-hidden="true" /> Respiration
-                                </dt>
-                                <dd>
-                                    <StatusBadge tone={sensor_status_tones[foal.respirationSensorStatus]}>
-                                        {sensor_status_labels[foal.respirationSensorStatus]}
-                                    </StatusBadge>
-                                </dd>
-                            </div>
-                            <div>
-                                <dt>
-                                    <CircleDot aria-hidden="true" /> Movement
-                                </dt>
-                                <dd>
-                                    <StatusBadge tone={sensor_status_tones[foal.measurement.movement.sensorStatus]}>
-                                        {sensor_status_labels[foal.measurement.movement.sensorStatus]}
-                                    </StatusBadge>
-                                </dd>
-                            </div>
-                        </dl>
-                    </section>
+                <aside className="monitor-page__rail" aria-label="Patient details and settings">
+                    <PatientIdentity foal={foal} />
 
                     <MonitoringRangeCard
-                        key={`${foal.id}:${foal.sessionId}`}
                         foalName={foal.name}
-                        active={foal.monitoringSettings}
-                        draft={foal.monitoringSettingsDraft}
-                        persistenceAvailable={settingsPersistenceAvailable}
-                        onApply={onApplyMonitoringSettings}
-                        onSaveDraft={onSaveMonitoringSettingsDraft}
+                        settings={foal.settings}
+                        onApply={(settings) => onApplySettings(foal.id, settings)}
                     />
                 </aside>
             </div>

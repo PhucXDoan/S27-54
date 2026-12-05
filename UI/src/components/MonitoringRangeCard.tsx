@@ -1,277 +1,155 @@
-import { CheckCircle2, ChevronDown, Pencil, Settings2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { Pencil, Check, X } from 'lucide-react';
+import { useState } from 'react';
 import type { FormEvent } from 'react';
 
-import { DEMONSTRATION_RANGE_DISCLAIMER } from '../monitoring';
-import { MONITORING_UI_BOUNDS, validate_monitoring_settings } from '../monitoring';
-import type { Monitoring_Settings, Vital_Kind } from '../monitoring';
-import { RangeControl } from './RangeControl';
-import type { EditableRange } from './RangeControl';
-import styles from './MonitoringRangeCard.module.css';
+import type { Foal_Settings, Vital_Range } from '../foals_data';
+import type { Vital_Kind } from '../monitoring';
 
-interface MonitoringRangeCardProps {
+import './MonitoringRangeCard.css';
+
+export interface MonitoringRangeCardProps {
     foalName: string;
-    active: Monitoring_Settings;
-    draft: Monitoring_Settings | null;
-    persistenceAvailable: boolean;
-    onApply: (settings: Monitoring_Settings) => boolean;
-    onSaveDraft: (settings: Monitoring_Settings) => boolean;
+    settings: Foal_Settings;
+    onApply: (settings: Foal_Settings) => void;
 }
 
-type EditableSettings = Record<Vital_Kind, EditableRange>;
+const VITALS: Array<{ kind: Vital_Kind; label: string; unit: string }> = [
+    { kind: 'heart_rate', label: 'Heart rate', unit: 'bpm' },
+    { kind: 'respiration_rate', label: 'Respiration', unit: 'breaths/min' },
+];
 
-const measurements = [
-    { kind: 'heartRate', label: 'Heart rate', unit: 'bpm' },
-    { kind: 'respirationRate', label: 'Respiration', unit: 'breaths/min' },
-] as const;
+///////////////////////////////////////////////////////////////////////////////////
+//
+// Editable nominal ranges for each vital. Simple number inputs, apply on submit.
+//
 
-function editableSettings(settings: Monitoring_Settings): EditableSettings {
-    return {
-        heartRate: {
-            min: String(settings.heartRate.min),
-            max: String(settings.heartRate.max),
-            buffer: String(settings.heartRate.buffer),
-        },
-        respirationRate: {
-            min: String(settings.respirationRate.min),
-            max: String(settings.respirationRate.max),
-            buffer: String(settings.respirationRate.buffer),
-        },
-    };
-}
 
-function numericSettings(settings: EditableSettings): Monitoring_Settings {
-    const numeric = (value: string) => (value.trim() === '' ? NaN : Number(value));
-    return {
-        heartRate: {
-            min: numeric(settings.heartRate.min),
-            max: numeric(settings.heartRate.max),
-            buffer: numeric(settings.heartRate.buffer),
-        },
-        respirationRate: {
-            min: numeric(settings.respirationRate.min),
-            max: numeric(settings.respirationRate.max),
-            buffer: numeric(settings.respirationRate.buffer),
-        },
-    };
-}
-
-export function MonitoringRangeCard({
-    foalName,
-    active,
-    draft,
-    persistenceAvailable,
-    onApply,
-    onSaveDraft,
-}: MonitoringRangeCardProps) {
-    const id = useId();
-    const editorRef = useRef<HTMLFormElement>(null);
-    const editButtonRef = useRef<HTMLButtonElement>(null);
+export function MonitoringRangeCard({ foalName, settings, onApply }: MonitoringRangeCardProps) {
     const [editing, setEditing] = useState(false);
-    const [resumingDraft, setResumingDraft] = useState(false);
-    const [values, setValues] = useState<EditableSettings>(() => editableSettings(active));
-    const [confirmation, setConfirmation] = useState('');
-    const pending = numericSettings(values);
-    const errors = validate_monitoring_settings(pending);
-    const invalid = Object.keys(errors).length > 0;
+    const [values, setValues] = useState<Record<Vital_Kind, { min: string; max: string; buffer: string }>>(() =>
+        to_editable(settings),
+    );
+    const [error, setError] = useState('');
 
-    useEffect(() => {
-        if (editing) editorRef.current?.querySelector<HTMLInputElement>('input')?.focus();
-    }, [editing]);
-
-    function closeEditor() {
-        setEditing(false);
-        setConfirmation('');
-        editButtonRef.current?.focus();
+    function to_editable(s: Foal_Settings): Record<Vital_Kind, { min: string; max: string; buffer: string }> {
+        return {
+            heart_rate: { min: String(s.heart_rate.min), max: String(s.heart_rate.max), buffer: String(s.heart_rate.buffer) },
+            respiration_rate: { min: String(s.respiration_rate.min), max: String(s.respiration_rate.max), buffer: String(s.respiration_rate.buffer) },
+        };
     }
 
-    function beginEditing(resumeDraft: boolean) {
-        setValues(editableSettings(resumeDraft && draft ? draft : active));
-        setResumingDraft(resumeDraft);
-        setConfirmation('');
+    function start_editing() {
+        setValues(to_editable(settings));
+        setError('');
         setEditing(true);
     }
 
-    function changeValue(kind: Vital_Kind, field: keyof EditableRange, value: string) {
-        setValues((current) => ({ ...current, [kind]: { ...current[kind], [field]: value } }));
+    function cancel() {
+        setEditing(false);
+        setError('');
     }
 
-    function apply(event: FormEvent) {
+    function handle_apply(event: FormEvent) {
         event.preventDefault();
-        if (invalid) return;
-        if (!onApply(pending)) {
-            setConfirmation('Settings could not be applied. Review the fields and try again.');
-            return;
-        }
-        setEditing(false);
-        setConfirmation(`Ranges applied for ${foalName}.`);
-        editButtonRef.current?.focus();
-    }
 
-    function saveDraft() {
-        if (invalid) return;
-        if (!onSaveDraft(pending)) {
-            setConfirmation('The draft could not be saved. Review the fields and try again.');
-            return;
+        const parsed: Partial<Record<Vital_Kind, Vital_Range>> = {};
+        for (const kind of ['heart_rate', 'respiration_rate'] as Vital_Kind[]) {
+            const min = Number(values[kind].min);
+            const max = Number(values[kind].max);
+            const buffer = Number(values[kind].buffer);
+
+            if (!Number.isFinite(min) || !Number.isFinite(max) || !Number.isFinite(buffer)) {
+                setError(`Enter valid numbers for ${kind}.`);
+                return;
+            }
+            if (min >= max) {
+                setError(`${kind}: min must be less than max.`);
+                return;
+            }
+            if (buffer < 0) {
+                setError(`${kind}: buffer must be >= 0.`);
+                return;
+            }
+            parsed[kind] = { min, max, buffer };
         }
-        setEditing(false);
-        setConfirmation('');
-        editButtonRef.current?.focus();
+
+        if (parsed.heart_rate && parsed.respiration_rate) {
+            onApply({ heart_rate: parsed.heart_rate, respiration_rate: parsed.respiration_rate });
+            setEditing(false);
+            setError('');
+        }
     }
 
     return (
-        <section className={`${styles.card} panel`} aria-labelledby={`${id}-title`}>
-            <div className={styles.heading}>
-                <Settings2 aria-hidden="true" />
+        <section className="monitoring-range-card panel" aria-labelledby="monitoring-ranges-title">
+            <div className="monitoring-range-card__heading">
                 <div>
-                    <p className={styles.eyebrow}>Prototype configuration</p>
-                    <h2 id={`${id}-title`}>Demonstration ranges</h2>
+                    <p className="eyebrow">Nominal ranges</p>
+                    <h2 id="monitoring-ranges-title">{foalName}</h2>
                 </div>
-                <button
-                    ref={editButtonRef}
-                    className={styles.editButton}
-                    type="button"
-                    aria-label="Edit demonstration ranges"
-                    aria-expanded={editing}
-                    aria-controls={`${id}-editor`}
-                    onClick={() => (editing ? closeEditor() : beginEditing(false))}
-                >
-                    <Pencil aria-hidden="true" /> Edit
-                </button>
-            </div>
-
-            <dl className={styles.activeRanges} aria-label="Active monitoring settings">
-                {measurements.map(({ kind, label, unit }) => (
-                    <div key={kind}>
-                        <dt>{label}</dt>
-                        <dd>
-                            <strong>
-                                {active[kind].min}–{active[kind].max} {unit}
-                            </strong>
-                            {active[kind].buffer > 0 ? (
-                                <small>
-                                    + / − {active[kind].buffer} {unit} alert buffer
-                                </small>
-                            ) : null}
-                        </dd>
-                    </div>
-                ))}
-            </dl>
-
-            {!editing && draft ? (
-                <div className={styles.savedDraft}>
-                    <span>Draft saved — not active.</span>
-                    <button type="button" onClick={() => beginEditing(true)}>
-                        Resume draft
+                {!editing && (
+                    <button type="button" className="monitoring-range-card__edit" onClick={start_editing}>
+                        <Pencil aria-hidden="true" /> Edit
                     </button>
-                </div>
-            ) : null}
-
-            <div id={`${id}-editor`}>
-                {editing ? (
-                    <form ref={editorRef} className={styles.editor} onSubmit={apply} noValidate>
-                        <div className={styles.pendingNote}>
-                            <strong>{resumingDraft ? 'Saved draft · pending' : 'Pending changes'}</strong>
-                            <span>For {foalName}. Active monitoring stays unchanged until Apply now.</span>
-                        </div>
-
-                        {measurements.map(({ kind, label, unit }) => (
-                            <RangeControl
-                                key={kind}
-                                kind={kind}
-                                label={label}
-                                unit={unit}
-                                active={active[kind]}
-                                values={values[kind]}
-                                errors={errors}
-                                onChange={(field, value) => changeValue(kind, field, value)}
-                            />
-                        ))}
-
-                        <details className={styles.bufferSection}>
-                            <summary>
-                                <span>Alert buffer</span>
-                                <ChevronDown aria-hidden="true" />
-                            </summary>
-                            <p className={styles.bufferExplanation}>
-                                The buffer controls how far a reading may exceed the range. It does not set a waiting
-                                time.
-                            </p>
-                            {measurements.map(({ kind, label, unit }) => {
-                                const error = errors[`${kind}.buffer`];
-                                const fieldId = `${id}-${kind}-buffer`;
-                                return (
-                                    <div className={styles.bufferField} key={kind}>
-                                        <label htmlFor={fieldId}>{label}</label>
-                                        <div className={styles.bufferSentence}>
-                                            <span>Allow an additional</span>
-                                            <input
-                                                id={fieldId}
-                                                type="number"
-                                                inputMode="decimal"
-                                                min={0}
-                                                max={MONITORING_UI_BOUNDS[kind].bufferMax}
-                                                step={MONITORING_UI_BOUNDS[kind].step}
-                                                value={values[kind].buffer}
-                                                aria-label={`${label} alert buffer`}
-                                                aria-invalid={Boolean(error)}
-                                                aria-describedby={`${fieldId}-description${error ? ` ${fieldId}-error` : ''}`}
-                                                onChange={(event) => changeValue(kind, 'buffer', event.target.value)}
-                                            />
-                                            <span>{unit}</span>
-                                        </div>
-                                        <span className={styles.bufferDescription} id={`${fieldId}-description`}>
-                                            beyond either end of the range before alerting.
-                                        </span>
-                                        {error ? (
-                                            <p className={styles.fieldError} id={`${fieldId}-error`}>
-                                                {error}
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                );
-                            })}
-                        </details>
-
-                        <div className={styles.workflowActions}>
-                            <button type="submit" className={styles.applyButton} disabled={invalid}>
-                                Apply now
-                            </button>
-                            <button type="button" className={styles.saveButton} disabled={invalid} onClick={saveDraft}>
-                                Save for later
-                            </button>
-                            <button type="button" className={styles.cancelButton} onClick={closeEditor}>
-                                Cancel
-                            </button>
-                        </div>
-                        <p className={styles.workflowNote}>
-                            Save for later keeps a draft. It never activates automatically.
-                        </p>
-                        <p className={styles.storageNote}>
-                            {persistenceAvailable
-                                ? 'Stored in this browser for this foal/session. No settings are sent to hardware.'
-                                : 'Browser storage is unavailable. Settings and drafts last for this open session only.'}
-                        </p>
-                    </form>
-                ) : null}
+                )}
             </div>
 
-            <div
-                role="status"
-                aria-live="polite"
-                className={confirmation ? styles.confirmation : styles.emptyConfirmation}
-            >
-                {confirmation}
-            </div>
-            {!editing && !persistenceAvailable && (draft || confirmation) ? (
-                <p className={styles.storageNote}>
-                    Browser storage is unavailable. Settings and drafts last for this open session only.
-                </p>
-            ) : null}
-            <p className={styles.disclaimer}>
-                <CheckCircle2 aria-hidden="true" />
-                {DEMONSTRATION_RANGE_DISCLAIMER}
-            </p>
+            {!editing ? (
+                <dl className="monitoring-range-card__values">
+                    {VITALS.map(({ kind, label, unit }) => (
+                        <div key={kind}>
+                            <dt>{label}</dt>
+                            <dd>
+                                {settings[kind].min}–{settings[kind].max} {unit}
+                                {settings[kind].buffer > 0 && <small> (±{settings[kind].buffer} buffer)</small>}
+                            </dd>
+                        </div>
+                    ))}
+                </dl>
+            ) : (
+                <form className="monitoring-range-card__form" onSubmit={handle_apply}>
+                    {VITALS.map(({ kind, label, unit }) => (
+                        <fieldset key={kind} className="monitoring-range-card__field">
+                            <legend>{label} ({unit})</legend>
+                            <label>
+                                Min
+                                <input
+                                    type="number"
+                                    value={values[kind].min}
+                                    onChange={(e) => setValues((v) => ({ ...v, [kind]: { ...v[kind], min: e.target.value } }))}
+                                />
+                            </label>
+                            <label>
+                                Max
+                                <input
+                                    type="number"
+                                    value={values[kind].max}
+                                    onChange={(e) => setValues((v) => ({ ...v, [kind]: { ...v[kind], max: e.target.value } }))}
+                                />
+                            </label>
+                            <label>
+                                Buffer
+                                <input
+                                    type="number"
+                                    value={values[kind].buffer}
+                                    onChange={(e) => setValues((v) => ({ ...v, [kind]: { ...v[kind], buffer: e.target.value } }))}
+                                />
+                            </label>
+                        </fieldset>
+                    ))}
+
+                    {error && <p className="monitoring-range-card__error" role="alert">{error}</p>}
+
+                    <div className="monitoring-range-card__actions">
+                        <button type="submit" className="monitoring-range-card__apply">
+                            <Check aria-hidden="true" /> Apply
+                        </button>
+                        <button type="button" onClick={cancel}>
+                            <X aria-hidden="true" /> Cancel
+                        </button>
+                    </div>
+                </form>
+            )}
         </section>
     );
 }

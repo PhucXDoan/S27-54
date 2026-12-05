@@ -1,29 +1,27 @@
-import type { Alert } from '../monitoring';
+import type { Foal_Alert } from '../foals_data';
 import { AlertBanner } from './AlertBanner';
 
 import './AlertList.css';
 
 export interface AlertListProps {
-    alerts: Alert[];
+    alerts: Foal_Alert[];
     title?: string;
     emptyMessage?: string;
-    getStartTimeLabel?: (alert: Alert) => string;
-    getAcknowledgementLabel?: (alert: Alert) => string | undefined;
     onAcknowledge?: (alertId: string) => void;
-    onOpenDetails?: (alertId: string) => void;
-    acknowledgingAlertId?: string | null;
     className?: string;
 }
 
+///////////////////////////////////////////////////////////////////////////////////
+//
+// A list of alerts for a single foal.
+//
+
+
 export function AlertList({
     alerts,
-    title = 'Active alerts',
-    emptyMessage = 'No active alerts',
-    getStartTimeLabel,
-    getAcknowledgementLabel,
+    title = 'Alerts',
+    emptyMessage = 'No alerts',
     onAcknowledge,
-    onOpenDetails,
-    acknowledgingAlertId,
     className = '',
 }: AlertListProps) {
     return (
@@ -45,14 +43,7 @@ export function AlertList({
                 <ul className="monitor-alert-list__items">
                     {alerts.map((alert) => (
                         <li key={alert.id}>
-                            <AlertBanner
-                                alert={alert}
-                                startTimeLabel={getStartTimeLabel?.(alert)}
-                                acknowledgementLabel={getAcknowledgementLabel?.(alert)}
-                                onAcknowledge={onAcknowledge}
-                                onOpenDetails={onOpenDetails}
-                                acknowledgeBusy={acknowledgingAlertId === alert.id}
-                            />
+                            <AlertBanner alert={alert} onAcknowledge={onAcknowledge} />
                         </li>
                     ))}
                 </ul>

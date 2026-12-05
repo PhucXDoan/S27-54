@@ -4,21 +4,15 @@ import {
     ArrowRight,
     BatteryLow,
     CircleCheck,
-    Footprints,
     HeartPulse,
     MapPin,
-    RadioTower,
     ShieldAlert,
     WifiOff,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-import { ServerTelemetryPanel } from '../components/ServerTelemetryPanel';
-
-import { DEMONSTRATION_RANGES } from '../monitoring';
-import type { Foal } from '../monitoring';
-import { format_posture, format_relative_time } from '../monitoring';
-import { get_active_alerts, get_patient_board_state, sort_foals_by_priority } from '../monitoring';
+import type { Foal, Foal_Reading } from '../foals_data';
+import { format_relative_time, get_range_status, severity_tones } from '../monitoring';
 
 import './OverviewPage.css';
 
@@ -34,24 +28,81 @@ const stateIcons = {
     offline: WifiOff,
 } as const;
 
+// How old a reading must be before the device is considered stale/offline.
+const STALE_MS = 30_000;
+const OFFLINE_MS = 120_000;
+
+const get_latest_reading = (foal: Foal): Foal_Reading | null =>
+    foal.readings.length > 0 ? foal.readings[foal.readings.length - 1] : null;
+
+const get_connection = (reading: Foal_Reading | null, now: Date): 'online' | 'stale' | 'offline' => {
+    if (!reading) return 'offline';
+    const age = now.getTime() - Date.parse(reading.ts);
+    if (age > OFFLINE_MS) return 'offline';
+    if (age > STALE_MS) return 'stale';
+    return 'online';
+};
+
+interface Board_State {
+    label: string;
+    detail: string;
+    tone: 'normal' | 'warning' | 'critical' | 'offline';
+    priority: number;
+}
+
+const get_board_state = (foal: Foal, now: Date): Board_State => {
+    const connection = get_connection(get_latest_reading(foal), now);
+    if (connection === 'offline') {
+        return { label: 'Device offline', detail: 'No recent readings', tone: 'offline', priority: 40 };
+    }
+
+    const unacknowledged = foal.alerts.filter((a) => !a.acknowledged);
+    if (unacknowledged.length > 0) {
+        const top = unacknowledged[0];
+        return { label: 'Unacknowledged alert', detail: top.message, tone: 'critical', priority: 50 };
+    }
+
+    const latest = get_latest_reading(foal);
+    if (latest) {
+        const hrStatus = get_range_status(latest.heart_rate_bpm, foal.settings.heart_rate);
+        const respStatus = get_range_status(latest.respiration_bpm, foal.settings.respiration_rate);
+        if (hrStatus === 'above' || hrStatus === 'below' || respStatus === 'above' || respStatus === 'below') {
+            return { label: 'Out of range', detail: 'Vitals outside configured limits', tone: 'critical', priority: 30 };
+        }
+    }
+
+    if (connection === 'stale') {
+        return { label: 'Stale readings', detail: 'No recent data from device', tone: 'warning', priority: 20 };
+    }
+
+    return { label: 'Normal', detail: 'Within range', tone: 'normal', priority: 0 };
+};
+
+const sort_foals = (foals: Foal[], now: Date): Foal[] =>
+    foals
+        .map((foal, index) => ({ foal, index, priority: get_board_state(foal, now).priority }))
+        .sort((a, b) => b.priority - a.priority || a.index - b.index)
+        .map(({ foal }) => foal);
+
+///////////////////////////////////////////////////////////////////////////////////
+//
+// Patient board: all foals sorted by urgency.
+//
+
+
 export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
-    const sortedFoals = sort_foals_by_priority(foals);
+    const sortedFoals = sort_foals(foals, now);
     const alertCount = foals.reduce(
-        (count, foal) => count + get_active_alerts(foal.alerts).filter((alert) => !alert.acknowledged).length,
+        (count, foal) => count + foal.alerts.filter((a) => !a.acknowledged).length,
         0,
     );
-    const attentionCount = foals.filter((foal) => get_patient_board_state(foal).priority > 0).length;
-    const onlineCount = foals.filter((foal) => foal.connectionStatus === 'connected').length;
+    const onlineCount = foals.filter((foal) => get_connection(get_latest_reading(foal), now) === 'online').length;
 
     return (
         <main className="page-shell overview-page">
             <div className="page-title-row">
                 <div>
-                    <p className="eyebrow">Equine neonatal unit</p>
                     <h1 className="page-title">Patient board</h1>
-                    <p className="page-subtitle">
-                        A prioritized view of monitored foals, current measurements, and device status.
-                    </p>
                 </div>
                 <div className="overview-page__timestamp">
                     <span>Board updated</span>
@@ -68,13 +119,13 @@ export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
             <div className="overview-summary" aria-label="Monitoring summary">
                 <article>
                     <span className="overview-summary__icon overview-summary__icon--teal">
-                        <RadioTower aria-hidden="true" />
+                        <HeartPulse aria-hidden="true" />
                     </span>
                     <div>
                         <strong>{foals.length}</strong>
                         <span>Foals monitored</span>
                     </div>
-                    <small>{onlineCount} connected</small>
+                    <small>{onlineCount} online</small>
                 </article>
                 <article>
                     <span className="overview-summary__icon overview-summary__icon--red">
@@ -82,52 +133,27 @@ export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
                     </span>
                     <div>
                         <strong>{alertCount}</strong>
-                        <span>Unacknowledged</span>
+                        <span>Unacknowledged alerts</span>
                     </div>
-                    <small>{alertCount === 0 ? 'No new alerts' : 'Review needed'}</small>
-                </article>
-                <article>
-                    <span className="overview-summary__icon overview-summary__icon--amber">
-                        <Activity aria-hidden="true" />
-                    </span>
-                    <div>
-                        <strong>{attentionCount}</strong>
-                        <span>Need attention</span>
-                    </div>
-                    <small>Clinical or equipment</small>
+                    <small>{alertCount === 0 ? 'All clear' : 'Review needed'}</small>
                 </article>
             </div>
-
-            <div className="notice overview-page__notice">
-                <ShieldAlert aria-hidden="true" size={18} />
-                <span>
-                    Prototype monitoring aid. Values and configurable demonstration ranges are simulated and are not
-                    clinically validated.
-                </span>
-            </div>
-
-            <ServerTelemetryPanel />
 
             <section className="patient-board" aria-labelledby="patient-board-title">
                 <div className="section-heading">
                     <div>
                         <h2 id="patient-board-title">Monitored foals</h2>
-                        <p>Active alerts and equipment failures appear first.</p>
+                        <p>Unacknowledged alerts and out-of-range vitals appear first.</p>
                     </div>
-                    <span className="patient-board__legend">
-                        <span aria-hidden="true" /> Live simulated data
-                    </span>
                 </div>
 
                 <div className="patient-list">
                     {sortedFoals.map((foal) => {
-                        const state = get_patient_board_state(foal);
+                        const state = get_board_state(foal, now);
                         const StateIcon = stateIcons[state.tone];
-                        const isDeviceOffline = foal.connectionStatus === 'offline';
-                        const heartRateIsStale =
-                            foal.measurement.heartRate.isStale && foal.measurement.heartRate.value !== null;
-                        const respirationIsStale =
-                            foal.measurement.respirationRate.isStale && foal.measurement.respirationRate.value !== null;
+                        const latest = get_latest_reading(foal);
+                        const connection = get_connection(latest, now);
+                        const lastTs = latest?.ts ?? null;
 
                         return (
                             <Link
@@ -137,14 +163,12 @@ export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
                             >
                                 <span className="sr-only">Open monitor for {foal.name}. </span>
                                 <span className="patient-row__severity" aria-hidden="true" />
-                                <img className="patient-row__photo" src={foal.photoUrl} alt="" />
 
                                 <div className="patient-row__identity">
                                     <div className="patient-row__name-line">
                                         <h3>{foal.name}</h3>
-                                        <span>{foal.patientId}</span>
+                                        <span>{foal.device_id}</span>
                                     </div>
-                                    <p>Mare: {foal.mareName}</p>
                                     <p>
                                         <MapPin aria-hidden="true" /> {foal.stall}
                                     </p>
@@ -156,16 +180,13 @@ export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
                                             <HeartPulse aria-hidden="true" /> Heart rate
                                         </dt>
                                         <dd>
-                                            {foal.measurement.heartRate.value === null ? (
-                                                <span className="patient-row__unavailable">Unavailable</span>
-                                            ) : (
+                                            {latest ? (
                                                 <>
-                                                    <strong>{foal.measurement.heartRate.value}</strong>
+                                                    <strong>{latest.heart_rate_bpm}</strong>
                                                     <span>bpm</span>
-                                                    {heartRateIsStale && (
-                                                        <span className="patient-row__stale-label">Stale</span>
-                                                    )}
                                                 </>
+                                            ) : (
+                                                <span className="patient-row__unavailable">No data</span>
                                             )}
                                         </dd>
                                     </div>
@@ -174,25 +195,14 @@ export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
                                             <Activity aria-hidden="true" /> Respiration
                                         </dt>
                                         <dd>
-                                            {foal.measurement.respirationRate.value === null ? (
-                                                <span className="patient-row__unavailable">Unavailable</span>
-                                            ) : (
+                                            {latest ? (
                                                 <>
-                                                    <strong>{foal.measurement.respirationRate.value}</strong>
+                                                    <strong>{latest.respiration_bpm}</strong>
                                                     <span>breaths/min</span>
-                                                    {respirationIsStale && (
-                                                        <span className="patient-row__stale-label">Stale</span>
-                                                    )}
                                                 </>
+                                            ) : (
+                                                <span className="patient-row__unavailable">No data</span>
                                             )}
-                                        </dd>
-                                    </div>
-                                    <div>
-                                        <dt>
-                                            <Footprints aria-hidden="true" /> Posture
-                                        </dt>
-                                        <dd className="patient-row__posture">
-                                            {format_posture(foal.measurement.movement.posture)}
                                         </dd>
                                     </div>
                                 </dl>
@@ -203,14 +213,12 @@ export function OverviewPage({ foals, now = new Date() }: OverviewPageProps) {
                                     >
                                         <StateIcon aria-hidden="true" /> {state.label}
                                     </span>
-                                    <strong>{state.detail}</strong>
                                     <small>
-                                        {isDeviceOffline ? 'Last update ' : 'Updated '}
-                                        {format_relative_time(foal.lastValidUpdate, now)}
+                                        {lastTs ? format_relative_time(lastTs, now) : 'No readings'}
                                     </small>
-                                    {foal.batteryPercentage <= DEMONSTRATION_RANGES.lowBatteryPercentage && (
+                                    {latest && latest.battery_pct <= 20 && (
                                         <small className="patient-row__battery">
-                                            <BatteryLow aria-hidden="true" /> {foal.batteryPercentage}% battery
+                                            <BatteryLow aria-hidden="true" /> {latest.battery_pct}% battery
                                         </small>
                                     )}
                                 </div>

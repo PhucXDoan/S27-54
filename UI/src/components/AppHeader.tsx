@@ -11,13 +11,8 @@ export function AppHeader() {
                     </span>
                     <span>
                         <span className="app-brand__name">FoalWatch</span>
-                        <span className="app-brand__sub">Neonatal monitor</span>
                     </span>
                 </Link>
-                <div className="app-header__meta">
-                    <span>Equine neonatal unit</span>
-                    <span className="prototype-label">UI prototype</span>
-                </div>
             </div>
         </header>
     );

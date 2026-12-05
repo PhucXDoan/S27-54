@@ -1,69 +1,48 @@
-import { Activity, Clock3, Radio } from 'lucide-react';
+import { Activity, Clock3 } from 'lucide-react';
 
-import type { Vital_Reading } from '../monitoring';
-import { format_exact_time, format_signal_quality } from '../monitoring';
+import type { Vital_Range, Range_Status, Trend_Direction } from '../monitoring';
+import { format_exact_time, range_status_labels, range_status_tones } from '../monitoring';
 import { StatusBadge } from './StatusBadge';
 import { TrendArrow } from './TrendArrow';
-import {
-    create_trend_accessible_label,
-    get_displayed_status,
-    range_status_labels,
-    range_status_tones,
-    signal_quality_tones,
-} from '../monitoring';
 
 import './VitalSignCard.css';
 
 export interface VitalSignCardProps {
     label: string;
-    reading: Vital_Reading;
-    // E.g. “ECG signal” or “Respiration signal”.
-    signalLabel: string;
-    latestReadingLabel?: string;
-    unavailableMessage?: string;
-    unavailableHint?: string;
-    staleMessage?: string;
-    trendAccessibleLabel?: string;
+    value: number | null;
+    unit: string;
+    range: Vital_Range;
+    trend: Trend_Direction;
+    delta: number | null;
+    lastReadingTs: string | null;
+    isStale: boolean;
     className?: string;
 }
 
-
 ///////////////////////////////////////////////////////////////////////////////////
 //
-// Current calculated vital value with trend, range, signal, and freshness context.
+// A single vital sign: value, range status, trend, and freshness.
 //
 
 
 export function VitalSignCard({
     label,
-    reading,
-    signalLabel,
-    latestReadingLabel,
-    unavailableMessage = `${label} unavailable`,
-    unavailableHint = 'Check the sensor connection.',
-    staleMessage = 'Previous value — stale',
-    trendAccessibleLabel,
+    value,
+    unit,
+    range,
+    trend,
+    delta,
+    lastReadingTs,
+    isStale,
     className = '',
 }: VitalSignCardProps) {
-    const status = get_displayed_status(reading);
-    const hasNumericValue = reading.value !== null && Number.isFinite(reading.value);
-    // A finite retained value remains visible, but never receives a live range status.
-    const isUnavailable = !hasNumericValue || (!reading.isStale && status === 'unavailable');
-    const statusLabel =
-        reading.isStale && hasNumericValue
-            ? 'Stale reading'
-            : reading.signalQuality === 'poor'
-              ? 'Poor signal'
-              : range_status_labels[status];
+    const status: Range_Status = value === null ? 'unavailable' : get_status_for_value(value, range);
+    const statusLabel = isStale && value !== null ? 'Stale reading' : range_status_labels[status];
     const headingId = `vital-${label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-    const lastReadingText = latestReadingLabel ?? format_exact_time(reading.lastValidAt);
-    const accessibleTrend =
-        (status !== 'unavailable' ? trendAccessibleLabel : undefined) ??
-        create_trend_accessible_label(label, reading.trend, reading.delta, reading.unit, status);
 
     return (
         <article
-            className={`monitor-vital-card ${reading.isStale ? 'monitor-vital-card--stale' : ''} ${isUnavailable ? 'monitor-vital-card--unavailable' : ''} ${className}`.trim()}
+            className={`monitor-vital-card ${isStale ? 'monitor-vital-card--stale' : ''} ${value === null ? 'monitor-vital-card--unavailable' : ''} ${className}`.trim()}
             aria-labelledby={headingId}
         >
             <div className="monitor-vital-card__header">
@@ -71,63 +50,50 @@ export function VitalSignCard({
                 <StatusBadge tone={range_status_tones[status]}>{statusLabel}</StatusBadge>
             </div>
 
-            {isUnavailable ? (
+            {value === null ? (
                 <div className="monitor-vital-card__missing" role="status">
                     <Activity aria-hidden="true" />
                     <div>
-                        <strong>{unavailableMessage}</strong>
-                        <p>{unavailableHint}</p>
+                        <strong>{label} unavailable</strong>
+                        <p>No reading received.</p>
                     </div>
                 </div>
             ) : (
                 <div className="monitor-vital-card__measurement">
                     <div className="monitor-vital-card__value-group">
-                        <span className="monitor-vital-card__value">{reading.value}</span>
-                        <span className="monitor-vital-card__unit">{reading.unit}</span>
+                        <span className="monitor-vital-card__value">{Math.round(value)}</span>
+                        <span className="monitor-vital-card__unit">{unit}</span>
                     </div>
                     <TrendArrow
-                        direction={reading.trend}
+                        direction={trend}
                         status={status}
-                        delta={reading.delta}
-                        deltaUnit={reading.unit}
-                        accessibleLabel={accessibleTrend}
+                        delta={delta}
+                        deltaUnit={unit}
+                        accessibleLabel={`${label} ${trend} by ${Math.abs(delta ?? 0)} ${unit}`}
                     />
                 </div>
             )}
 
-            {reading.isStale && (
+            {isStale && value !== null && (
                 <div className="monitor-vital-card__stale" role="status">
                     <Clock3 aria-hidden="true" />
-                    <strong>{staleMessage}</strong>
+                    <span>Previous reading — stale</span>
                 </div>
             )}
 
-            <dl className="monitor-vital-card__meta">
-                <div>
-                    <dt>
-                        <Radio aria-hidden="true" />
-                        {signalLabel}
-                    </dt>
-                    <dd>
-                        <StatusBadge tone={signal_quality_tones[reading.signalQuality]}>
-                            {format_signal_quality(reading.signalQuality)}
-                        </StatusBadge>
-                    </dd>
+            {lastReadingTs && (
+                <div className="monitor-vital-card__time">
+                    <time dateTime={lastReadingTs}>{format_exact_time(lastReadingTs)}</time>
                 </div>
-                <div>
-                    <dt>
-                        <Clock3 aria-hidden="true" />
-                        Latest valid reading
-                    </dt>
-                    <dd>
-                        {reading.lastValidAt ? (
-                            <time dateTime={reading.lastValidAt}>{lastReadingText}</time>
-                        ) : (
-                            'Unavailable'
-                        )}
-                    </dd>
-                </div>
-            </dl>
+            )}
         </article>
     );
+}
+
+// Local helper to avoid circular import.
+function get_status_for_value(value: number, range: Vital_Range): Range_Status {
+    if (value < range.min - range.buffer) return 'below';
+    if (value > range.max + range.buffer) return 'above';
+    if (value < range.min || value > range.max) return 'buffer';
+    return 'within';
 }

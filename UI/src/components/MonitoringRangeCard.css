@@ -1,0 +1,170 @@
+.monitoring-range-card {
+    background: #ffffff;
+    border: 1px solid #dce4e8;
+    border-radius: 1rem;
+    box-shadow: 0 0.2rem 0.8rem rgb(31 55 69 / 7%);
+    padding: 1rem;
+}
+
+.monitoring-range-card__heading {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.85rem;
+}
+
+.monitoring-range-card__heading .eyebrow {
+    color: #2c6e6a;
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.monitoring-range-card__heading h2 {
+    font-size: 1.1rem;
+    margin: 0.15rem 0 0;
+}
+
+.monitoring-range-card__edit {
+    align-items: center;
+    background: #fff;
+    border: 1px solid #c5d4d9;
+    border-radius: 7px;
+    color: #2c6e6a;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.78rem;
+    font-weight: 700;
+    gap: 4px;
+    min-height: 32px;
+    padding: 5px 10px;
+}
+
+.monitoring-range-card__edit:hover {
+    background: #e9f4f2;
+    border-color: #99b9af;
+}
+
+.monitoring-range-card__edit svg {
+    height: 14px;
+    width: 14px;
+}
+
+.monitoring-range-card__values {
+    display: grid;
+    gap: 0.6rem;
+    margin: 0;
+}
+
+.monitoring-range-card__values div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: 0.4rem 0;
+}
+
+.monitoring-range-card__values dt {
+    color: #4f6570;
+    font-size: 0.88rem;
+}
+
+.monitoring-range-card__values dd {
+    font-weight: 600;
+    margin: 0;
+}
+
+.monitoring-range-card__values dd small {
+    color: #657981;
+    font-weight: 400;
+}
+
+.monitoring-range-card__form {
+    display: grid;
+    gap: 1rem;
+}
+
+.monitoring-range-card__field {
+    border: 1px solid #e0e8ec;
+    border-radius: 8px;
+    display: grid;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0.75rem;
+}
+
+.monitoring-range-card__field legend {
+    font-size: 0.82rem;
+    font-weight: 700;
+    padding: 0 0.3rem;
+}
+
+.monitoring-range-card__field label {
+    align-items: center;
+    display: flex;
+    gap: 0.5rem;
+    font-size: 0.82rem;
+    color: #4f6570;
+}
+
+.monitoring-range-card__field label::before {
+    content: attr(data-label);
+}
+
+.monitoring-range-card__field input {
+    border: 1px solid #c5d4d9;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    padding: 0.3rem 0.5rem;
+    width: 5rem;
+}
+
+.monitoring-range-card__field input:focus {
+    border-color: #2c6e6a;
+    outline: none;
+    box-shadow: 0 0 0 2px rgb(44 110 106 / 20%);
+}
+
+.monitoring-range-card__error {
+    color: #c0392b;
+    font-size: 0.82rem;
+    margin: 0;
+}
+
+.monitoring-range-card__actions {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.monitoring-range-card__actions button {
+    align-items: center;
+    border: 1px solid #c5d4d9;
+    border-radius: 7px;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 0.82rem;
+    font-weight: 700;
+    gap: 4px;
+    min-height: 34px;
+    padding: 6px 12px;
+}
+
+.monitoring-range-card__apply {
+    background: #2c6e6a;
+    border-color: #2c6e6a;
+    color: #fff;
+}
+
+.monitoring-range-card__apply:hover {
+    background: #245a57;
+}
+
+.monitoring-range-card__actions button:not(.monitoring-range-card__apply) {
+    background: #fff;
+    color: #4f6570;
+}
+
+.monitoring-range-card__actions button:not(.monitoring-range-card__apply):hover {
+    background: #f0f4f5;
+}

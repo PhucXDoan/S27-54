@@ -1,16 +1,72 @@
 .history-page {
-  width: min(100% - 48px, 1440px);
-  margin: 0 auto;
-  padding: 24px 0 72px;
+    width: min(100% - 48px, 1440px);
+    margin: 0 auto;
+    padding: 24px 0 72px;
 }
 
 .history-page .monitor-connection-bar {
-  margin-bottom: 18px;
+    margin-bottom: 18px;
+}
+
+.history-page__content {
+    margin-top: 24px;
+}
+
+.history-page__empty {
+    color: var(--text-muted, #666);
+    font-size: 0.95rem;
+    padding: 32px 0;
+    text-align: center;
+}
+
+.history-page__table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border, #e0e0e0);
+    border-radius: 8px;
+}
+
+.history-page__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9rem;
+}
+
+.history-page__table thead {
+    background: var(--surface-alt, #f7f7f8);
+}
+
+.history-page__table th,
+.history-page__table td {
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border, #e0e0e0);
+}
+
+.history-page__table th {
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--text-muted, #666);
+}
+
+.history-page__table td small {
+    color: var(--text-muted, #999);
+    margin-left: 6px;
+}
+
+.history-page__table tbody tr:last-child td {
+    border-bottom: none;
 }
 
 @media (max-width: 720px) {
-  .history-page {
-    width: min(100% - 28px, 1440px);
-    padding-top: 14px;
-  }
+    .history-page {
+        width: min(100% - 28px, 1440px);
+        padding-top: 14px;
+    }
+
+    .history-page__table th,
+    .history-page__table td {
+        padding: 8px 12px;
+    }
 }

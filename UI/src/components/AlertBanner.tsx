@@ -1,65 +1,41 @@
-import { Activity, Check, CircleAlert, Clock3, ExternalLink, RadioTower, WifiOff } from 'lucide-react';
+import { Check, CircleAlert, Clock3 } from 'lucide-react';
 
-import type { Alert } from '../monitoring';
-import { format_exact_time } from '../monitoring';
+import type { Foal_Alert } from '../foals_data';
+import { format_exact_time, severity_labels, severity_tones } from '../monitoring';
 import { StatusBadge } from './StatusBadge';
-import { alert_category_labels, alert_severity_tones } from '../monitoring';
 
 import './AlertBanner.css';
 
 export interface AlertBannerProps {
-    alert: Alert;
-    startTimeLabel?: string;
-    acknowledgementLabel?: string;
+    alert: Foal_Alert;
     onAcknowledge?: (alertId: string) => void;
-    onOpenDetails?: (alertId: string) => void;
-    acknowledgeBusy?: boolean;
     className?: string;
 }
 
-const categoryIcons = {
-    physiological: Activity,
-    equipment: RadioTower,
-    connection: WifiOff,
-} as const;
-
-
 ///////////////////////////////////////////////////////////////////////////////////
 //
-// One persistent clinical/equipment alert. Acknowledgement never clears its state.
+// One alert row. Shows severity, message, time, and acknowledgement state.
 //
 
 
-export function AlertBanner({
-    alert,
-    startTimeLabel,
-    acknowledgementLabel,
-    onAcknowledge,
-    onOpenDetails,
-    acknowledgeBusy = false,
-    className = '',
-}: AlertBannerProps) {
-    const CategoryIcon = categoryIcons[alert.category];
-    const isActive = alert.status === 'active';
-    const role = isActive && !alert.acknowledged ? 'alert' : 'status';
+export function AlertBanner({ alert, onAcknowledge, className = '' }: AlertBannerProps) {
+    const tone = severity_tones[alert.severity] ?? 'info';
+    const label = severity_labels[alert.severity] ?? alert.severity;
 
     return (
         <article
-            className={`monitor-alert monitor-alert--${alert.severity} ${alert.acknowledged ? 'monitor-alert--acknowledged' : ''} ${!isActive ? 'monitor-alert--resolved' : ''} ${className}`.trim()}
+            className={`monitor-alert monitor-alert--${alert.severity} ${alert.acknowledged ? 'monitor-alert--acknowledged' : ''} ${className}`.trim()}
             aria-labelledby={`alert-${alert.id}-title`}
-            role={role}
+            role={alert.acknowledged ? 'status' : 'alert'}
         >
             <div className="monitor-alert__icon" aria-hidden="true">
-                <CategoryIcon />
+                <CircleAlert />
             </div>
 
             <div className="monitor-alert__body">
                 <div className="monitor-alert__labels">
-                    <StatusBadge
-                        tone={isActive ? alert_severity_tones[alert.severity] : 'neutral'}
-                        icon={isActive ? <CircleAlert aria-hidden="true" /> : <Check aria-hidden="true" />}
-                    >
-                        {isActive ? alert_category_labels[alert.category] : 'Resolved'}
+                    <StatusBadge tone={tone} icon={<CircleAlert aria-hidden="true" />}>
+                        {label}
                     </StatusBadge>
                     {alert.acknowledged && (
                         <StatusBadge tone="info" icon={<Check aria-hidden="true" />}>
@@ -68,41 +44,31 @@ export function AlertBanner({
                     )}
                 </div>
 
-                <h3 id={`alert-${alert.id}-title`}>{alert.title}</h3>
-                <p>{alert.message}</p>
+                <h3 id={`alert-${alert.id}-title`}>{alert.message}</h3>
 
                 <div className="monitor-alert__time">
                     <Clock3 aria-hidden="true" />
-                    <span>Started</span>
-                    <time dateTime={alert.startedAt}>{startTimeLabel ?? format_exact_time(alert.startedAt)}</time>
+                    <span>Triggered</span>
+                    <time dateTime={alert.ts}>{format_exact_time(alert.ts)}</time>
                 </div>
 
-                {alert.acknowledged && (
+                {alert.acknowledged && alert.acknowledged_by && (
                     <p className="monitor-alert__acknowledgement">
-                        {acknowledgementLabel ??
-                            `Seen${alert.acknowledgedBy ? ` by ${alert.acknowledgedBy}` : ''}${
-                                alert.acknowledgedAt ? ` at ${format_exact_time(alert.acknowledgedAt)}` : ''
-                            }. Condition remains ${isActive ? 'active' : 'resolved'}.`}
+                        Acknowledged by {alert.acknowledged_by}
+                        {alert.acknowledged_at ? ` at ${format_exact_time(alert.acknowledged_at)}` : ''}.
                     </p>
                 )}
             </div>
 
             <div className="monitor-alert__actions">
-                {onAcknowledge && isActive && (
+                {onAcknowledge && !alert.acknowledged && (
                     <button
                         type="button"
                         className="monitor-alert__button monitor-alert__button--primary"
                         onClick={() => onAcknowledge(alert.id)}
-                        disabled={alert.acknowledged || acknowledgeBusy}
                     >
                         <Check aria-hidden="true" />
-                        {alert.acknowledged ? 'Acknowledged' : acknowledgeBusy ? 'Recording…' : 'Acknowledge'}
-                    </button>
-                )}
-                {onOpenDetails && (
-                    <button type="button" className="monitor-alert__button" onClick={() => onOpenDetails(alert.id)}>
-                        <ExternalLink aria-hidden="true" />
-                        Open details
+                        Acknowledge
                     </button>
                 )}
             </div>

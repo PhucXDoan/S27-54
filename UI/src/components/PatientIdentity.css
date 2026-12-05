@@ -12,9 +12,12 @@
 }
 
 .monitor-patient__photo {
+  align-items: center;
   aspect-ratio: 4 / 5;
   background: #e9eef0;
   border-radius: 0.75rem;
+  display: flex;
+  justify-content: center;
   min-height: 8.5rem;
   overflow: hidden;
 }
@@ -25,17 +28,17 @@
   width: 100%;
 }
 
-.monitor-patient__photo-fallback {
+.monitor-patient__avatar {
   align-items: center;
-  color: #657981;
+  background: #2c6e6a;
+  border-radius: 50%;
+  color: #ffffff;
   display: flex;
-  height: 100%;
+  font-size: 2.4rem;
+  font-weight: 700;
+  height: 4.5rem;
   justify-content: center;
-}
-
-.monitor-patient__photo-fallback svg {
-  height: 2.5rem;
-  width: 2.5rem;
+  width: 4.5rem;
 }
 
 .monitor-patient__content {

@@ -17,6 +17,8 @@ import nodemailer         from 'nodemailer';
 import express            from 'express';
 import * as zod           from 'zod';
 import * as binary_parser from 'binary-parser';
+import * as fs            from 'node:fs';
+import * as path          from 'node:path';
 
 
 
@@ -226,6 +228,77 @@ express_server.get('/api/telemetry/stream', (request, result) => {
     });
 
 });
+
+
+
+
+
+////////////////////////////////////////////////////////////////////////////////
+//
+// Serving the foals data file.
+//
+
+const FOALS_FILE = path.resolve(import.meta.dirname, '../foals.json');
+
+express_server.get('/api/foals', (request, result) => {
+
+    const data = fs.readFileSync(FOALS_FILE, 'utf-8');
+    result.json(JSON.parse(data));
+
+});
+
+
+
+express_server.post('/api/foals/:foalId/settings', (request, result) => {
+
+    const foal_id = request.params.foalId;
+    const new_settings = request.body;
+
+    const data = JSON.parse(fs.readFileSync(FOALS_FILE, 'utf-8'));
+    const foal = data.foals.find((f : { id : string }) => f.id === foal_id);
+
+    if (!foal) {
+        result.status(404).json({ error : `Foal not found: ${foal_id}` });
+        return;
+    }
+
+    foal.settings = new_settings;
+    fs.writeFileSync(FOALS_FILE, JSON.stringify(data, null, 4));
+    result.json({ ok : true, foal_id, settings : new_settings });
+
+});
+
+
+
+express_server.post('/api/foals/:foalId/alerts/:alertId/acknowledge', (request, result) => {
+
+    const foal_id = request.params.foalId;
+    const alert_id = request.params.alertId;
+
+    const data = JSON.parse(fs.readFileSync(FOALS_FILE, 'utf-8'));
+    const foal = data.foals.find((f : { id : string }) => f.id === foal_id);
+
+    if (!foal) {
+        result.status(404).json({ error : `Foal not found: ${foal_id}` });
+        return;
+    }
+
+    const alert = foal.alerts.find((a : { id : string }) => a.id === alert_id);
+
+    if (!alert) {
+        result.status(404).json({ error : `Alert not found: ${alert_id}` });
+        return;
+    }
+
+    alert.acknowledged = true;
+    alert.acknowledged_at = new Date().toISOString();
+    alert.acknowledged_by = 'UI';
+
+    fs.writeFileSync(FOALS_FILE, JSON.stringify(data, null, 4));
+    result.json({ ok : true, foal_id, alert_id });
+
+});
+
 
 
 

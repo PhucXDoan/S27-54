@@ -1,0 +1,114 @@
+{
+    "foals": [
+        {
+            "id": "luna",
+            "name": "Luna",
+            "stall": "Stall 3",
+            "device_id": "FW-ESP32-001",
+            "breed": "Thoroughbred",
+            "age_days": 21,
+            "admitted_at": "2026-12-01T08:00:00.000Z",
+            "settings": {
+                "heart_rate": { "min": 60, "max": 120, "buffer": 15 },
+                "respiration_rate": { "min": 20, "max": 50, "buffer": 5 }
+            },
+            "readings": [
+                { "ts": "2026-12-03T10:00:00.000Z", "heart_rate_bpm": 84, "respiration_bpm": 30, "battery_pct": 92 },
+                { "ts": "2026-12-03T10:00:02.000Z", "heart_rate_bpm": 83, "respiration_bpm": 31, "battery_pct": 92 },
+                { "ts": "2026-12-03T10:00:04.000Z", "heart_rate_bpm": 85, "respiration_bpm": 29, "battery_pct": 92 },
+                { "ts": "2026-12-03T10:00:06.000Z", "heart_rate_bpm": 82, "respiration_bpm": 30, "battery_pct": 91 },
+                { "ts": "2026-12-03T10:00:08.000Z", "heart_rate_bpm": 84, "respiration_bpm": 32, "battery_pct": 91 },
+                { "ts": "2026-12-03T10:00:10.000Z", "heart_rate_bpm": 86, "respiration_bpm": 30, "battery_pct": 91 },
+                { "ts": "2026-12-03T10:00:12.000Z", "heart_rate_bpm": 83, "respiration_bpm": 29, "battery_pct": 91 },
+                { "ts": "2026-12-03T10:00:14.000Z", "heart_rate_bpm": 85, "respiration_bpm": 31, "battery_pct": 90 },
+                { "ts": "2026-12-03T10:00:16.000Z", "heart_rate_bpm": 84, "respiration_bpm": 30, "battery_pct": 90 },
+                { "ts": "2026-12-03T10:00:18.000Z", "heart_rate_bpm": 87, "respiration_bpm": 31, "battery_pct": 90 }
+            ],
+            "alerts": [
+                {
+                    "id": "luna-a001",
+                    "ts": "2026-12-03T09:15:00.000Z",
+                    "type": "high_heart_rate",
+                    "severity": "critical",
+                    "message": "Heart rate exceeded upper configured limit (120 bpm).",
+                    "acknowledged": true,
+                    "acknowledged_at": "2026-12-03T09:20:00.000Z",
+                    "acknowledged_by": "Dr. Smith"
+                },
+                {
+                    "id": "luna-a002",
+                    "ts": "2026-12-03T09:15:05.000Z",
+                    "type": "low_battery",
+                    "severity": "warning",
+                    "message": "Device battery below 20%.",
+                    "acknowledged": true,
+                    "acknowledged_at": "2026-12-03T09:25:00.000Z",
+                    "acknowledged_by": "Dr. Smith"
+                }
+            ]
+        },
+        {
+            "id": "maple",
+            "name": "Maple",
+            "stall": "Stall 7",
+            "device_id": "FW-ESP32-002",
+            "breed": "Arabian",
+            "age_days": 14,
+            "admitted_at": "2026-12-02T14:00:00.000Z",
+            "settings": {
+                "heart_rate": { "min": 55, "max": 110, "buffer": 10 },
+                "respiration_rate": { "min": 18, "max": 45, "buffer": 5 }
+            },
+            "readings": [
+                { "ts": "2026-12-03T10:00:00.000Z", "heart_rate_bpm": 92, "respiration_bpm": 34, "battery_pct": 78 },
+                { "ts": "2026-12-03T10:00:02.000Z", "heart_rate_bpm": 91, "respiration_bpm": 33, "battery_pct": 78 },
+                { "ts": "2026-12-03T10:00:04.000Z", "heart_rate_bpm": 93, "respiration_bpm": 35, "battery_pct": 78 },
+                { "ts": "2026-12-03T10:00:06.000Z", "heart_rate_bpm": 90, "respiration_bpm": 34, "battery_pct": 77 },
+                { "ts": "2026-12-03T10:00:08.000Z", "heart_rate_bpm": 92, "respiration_bpm": 36, "battery_pct": 77 },
+                { "ts": "2026-12-03T10:00:10.000Z", "heart_rate_bpm": 94, "respiration_bpm": 33, "battery_pct": 77 },
+                { "ts": "2026-12-03T10:00:12.000Z", "heart_rate_bpm": 91, "respiration_bpm": 35, "battery_pct": 76 },
+                { "ts": "2026-12-03T10:00:14.000Z", "heart_rate_bpm": 93, "respiration_bpm": 34, "battery_pct": 76 },
+                { "ts": "2026-12-03T10:00:16.000Z", "heart_rate_bpm": 90, "respiration_bpm": 35, "battery_pct": 76 },
+                { "ts": "2026-12-03T10:00:18.000Z", "heart_rate_bpm": 92, "respiration_bpm": 34, "battery_pct": 75 }
+            ],
+            "alerts": []
+        },
+        {
+            "id": "orion",
+            "name": "Orion",
+            "stall": "Stall 1",
+            "device_id": "FW-ESP32-003",
+            "breed": "Quarter Horse",
+            "age_days": 7,
+            "admitted_at": "2026-12-03T06:00:00.000Z",
+            "settings": {
+                "heart_rate": { "min": 50, "max": 100, "buffer": 12 },
+                "respiration_rate": { "min": 15, "max": 40, "buffer": 5 }
+            },
+            "readings": [
+                { "ts": "2026-12-03T10:00:00.000Z", "heart_rate_bpm": 78, "respiration_bpm": 26, "battery_pct": 95 },
+                { "ts": "2026-12-03T10:00:02.000Z", "heart_rate_bpm": 77, "respiration_bpm": 27, "battery_pct": 95 },
+                { "ts": "2026-12-03T10:00:04.000Z", "heart_rate_bpm": 79, "respiration_bpm": 25, "battery_pct": 95 },
+                { "ts": "2026-12-03T10:00:06.000Z", "heart_rate_bpm": 76, "respiration_bpm": 26, "battery_pct": 94 },
+                { "ts": "2026-12-03T10:00:08.000Z", "heart_rate_bpm": 78, "respiration_bpm": 28, "battery_pct": 94 },
+                { "ts": "2026-12-03T10:00:10.000Z", "heart_rate_bpm": 80, "respiration_bpm": 26, "battery_pct": 94 },
+                { "ts": "2026-12-03T10:00:12.000Z", "heart_rate_bpm": 77, "respiration_bpm": 27, "battery_pct": 93 },
+                { "ts": "2026-12-03T10:00:14.000Z", "heart_rate_bpm": 79, "respiration_bpm": 25, "battery_pct": 93 },
+                { "ts": "2026-12-03T10:00:16.000Z", "heart_rate_bpm": 76, "respiration_bpm": 26, "battery_pct": 93 },
+                { "ts": "2026-12-03T10:00:18.000Z", "heart_rate_bpm": 78, "respiration_bpm": 27, "battery_pct": 92 }
+            ],
+            "alerts": [
+                {
+                    "id": "orion-a001",
+                    "ts": "2026-12-03T08:30:00.000Z",
+                    "type": "device_offline",
+                    "severity": "critical",
+                    "message": "No device update received for 60 seconds.",
+                    "acknowledged": true,
+                    "acknowledged_at": "2026-12-03T08:35:00.000Z",
+                    "acknowledged_by": "Tech. Jones"
+                }
+            ]
+        }
+    ]
+}
